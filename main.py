@@ -1,23 +1,19 @@
 import os
 import json
-import time
 import uuid
-import base64
 import hashlib
 import sqlite3
-import asyncio
-import traceback
 from datetime import datetime
 from typing import Optional, Dict, Any, List
 
 import httpx
 import edge_tts
-from fastapi import FastAPI, HTTPException, Header, UploadFile, File, Request
+from fastapi import FastAPI, HTTPException, Header
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response, JSONResponse
+from fastapi.responses import Response
 from pydantic import BaseModel
 
-app = FastAPI(title="SOWA • NEURAL MATRIX v11 Core Engine", version="11.0.0")
+app = FastAPI(title="SOWA • NEURAL MATRIX v11 Core Engine", version="11.1.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -32,49 +28,12 @@ DB_PATH = "sowa_neural_vault.db"
 def init_db():
     conn = sqlite3.connect(DB_PATH)
     c = conn.cursor()
-    c.execute("""CREATE TABLE IF NOT EXISTS vault (
-        k TEXT PRIMARY KEY,
-        v TEXT
-    )""")
-    c.execute("""CREATE TABLE IF NOT EXISTS memories (
-        id TEXT PRIMARY KEY,
-        category TEXT,
-        content TEXT,
-        created_at TEXT
-    )""")
-    c.execute("""CREATE TABLE IF NOT EXISTS health_logs (
-        id TEXT PRIMARY KEY,
-        heart_rate INTEGER,
-        systolic INTEGER,
-        diastolic INTEGER,
-        source TEXT,
-        recorded_at TEXT
-    )""")
-    c.execute("""CREATE TABLE IF NOT EXISTS bike_events (
-        id TEXT PRIMARY KEY,
-        event_type TEXT,
-        lat REAL,
-        lng REAL,
-        speed_kmh REAL,
-        details TEXT,
-        recorded_at TEXT
-    )""")
-    c.execute("""CREATE TABLE IF NOT EXISTS automations (
-        id TEXT PRIMARY KEY,
-        name TEXT,
-        trigger_type TEXT,
-        webhook_url TEXT,
-        payload TEXT,
-        status TEXT,
-        created_at TEXT
-    )""")
-    c.execute("""CREATE TABLE IF NOT EXISTS self_heal_logs (
-        id TEXT PRIMARY KEY,
-        error_msg TEXT,
-        patch_summary TEXT,
-        status TEXT,
-        recorded_at TEXT
-    )""")
+    c.execute("CREATE TABLE IF NOT EXISTS vault (k TEXT PRIMARY KEY, v TEXT)")
+    c.execute("CREATE TABLE IF NOT EXISTS memories (id TEXT PRIMARY KEY, category TEXT, content TEXT, created_at TEXT)")
+    c.execute("CREATE TABLE IF NOT EXISTS health_logs (id TEXT PRIMARY KEY, heart_rate INTEGER, systolic INTEGER, diastolic INTEGER, source TEXT, recorded_at TEXT)")
+    c.execute("CREATE TABLE IF NOT EXISTS bike_events (id TEXT PRIMARY KEY, event_type TEXT, lat REAL, lng REAL, speed_kmh REAL, details TEXT, recorded_at TEXT)")
+    c.execute("CREATE TABLE IF NOT EXISTS automations (id TEXT PRIMARY KEY, name TEXT, trigger_type TEXT, webhook_url TEXT, payload TEXT, status TEXT, created_at TEXT)")
+    c.execute("CREATE TABLE IF NOT EXISTS self_heal_logs (id TEXT PRIMARY KEY, error_msg TEXT, patch_summary TEXT, status TEXT, recorded_at TEXT)")
     conn.commit()
     conn.close()
 
@@ -92,7 +51,6 @@ def vault_get(key: str, default: str = "") -> str:
     conn.close()
     return row[0] if row else default
 
-# ================= ZERO-TRUST SECURITY =================
 def verify_pin(pin_header: Optional[str]):
     saved_hash = vault_get("master_pin_hash", "")
     if not saved_hash:
@@ -104,7 +62,6 @@ def verify_pin(pin_header: Optional[str]):
         raise HTTPException(status_code=403, detail="ভুল সিকিউরিটি পিন")
     return True
 
-# ================= 8 SUB-AGENTS & DUAL AI (GEMINI + CLAUDE) =================
 AGENT_ROSTER = {
     "commander": "SOWA Commander & Intent Router",
     "memory": "Vector & Long-Term Memory Vault",
@@ -154,23 +111,37 @@ async def call_claude_api(claude_key: str, system_prompt: str, user_text: str) -
                 },
             )
             if res.status_code == 200:
-                data = res.json()
-                return data["content"][0]["text"]
+                return res.json()["content"][0]["text"]
     except Exception:
         return None
     return None
 
 async def call_gemini_api(gemini_key: str, system_prompt: str, contents: list) -> Dict[str, Any]:
-    models = [
-        "gemini-3.8-flash",
-        "gemini-3.5-flash-lite",
-        "gemini-flash-latest",
-        "gemini-3.5-flash",
-        "gemini-2.5-flash"
-    ]
     last_err = "Gemini সংযোগ ব্যর্থ"
-    async with httpx.AsyncClient(timeout=15.0) as client:
-        for m in models:
+    async with httpx.AsyncClient(timeout=20.0) as client:
+        # ১. নতুন AQ. (Vertex AI Express / Google Cloud) কী সাপোর্ট
+        if gemini_key.startswith("AQ."):
+            vertex_models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"]
+            for m in vertex_models:
+                try:
+                    url = f"https://aiplatform.googleapis.com/v1/publishers/google/models/{m}:generateContent?key={gemini_key}"
+                    payload = {
+                        "systemInstruction": {"parts": [{"text": system_prompt}]},
+                        "contents": contents,
+                        "generationConfig": {"temperature": 0.65}
+                    }
+                    res = await client.post(url, json=payload)
+                    data = res.json()
+                    if res.status_code == 200:
+                        raw = data["candidates"][0]["content"]["parts"][0]["text"]
+                        return {"ok": True, "model": f"vertex-{m}", "raw": raw}
+                    last_err = data.get("error", {}).get("message", f"HTTP {res.status_code}")
+                except Exception as e:
+                    last_err = str(e)
+
+        # ২. স্ট্যান্ডার্ড AIzaSy... কী ও ফলব্যাক এন্ডপয়েন্ট
+        std_models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-flash-latest"]
+        for m in std_models:
             try:
                 url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={gemini_key}"
                 payload = {
@@ -178,7 +149,7 @@ async def call_gemini_api(gemini_key: str, system_prompt: str, contents: list) -
                     "contents": contents,
                     "generationConfig": {"temperature": 0.65, "responseMimeType": "application/json"}
                 }
-                res = await client.post(url, json=payload)
+                res = await client.post(url, headers={"x-goog-api-key": gemini_key}, json=payload)
                 data = res.json()
                 if res.status_code == 200:
                     raw = data["candidates"][0]["content"]["parts"][0]["text"]
@@ -214,12 +185,10 @@ async def process_command(req: CommandRequest, x_sowa_pin: Optional[str] = Heade
     active_agent = route_agent(req.text, req.mode)
     agent_title = AGENT_ROSTER.get(active_agent, "SOWA Commander")
 
-    # Fetch stored memories
     conn = sqlite3.connect(DB_PATH)
     mem_rows = conn.execute("SELECT content FROM memories ORDER BY created_at DESC LIMIT 8").fetchall()
     conn.close()
     mem_context = "\n".join([f"- {r[0]}" for r in mem_rows]) if mem_rows else "কোনো বাড়তি নোট নেই।"
-
     ctx_str = json.dumps(req.context_data, ensure_ascii=False) if req.context_data else "{}"
 
     sys_prompt = f"""তুমি SOWA (Neural Matrix v11)—রিসাল আহমেদের (Kh. Risal Ahamed) ব্যক্তিগত কোয়ান্টাম AI কমান্ডার।
@@ -229,12 +198,11 @@ async def process_command(req: CommandRequest, x_sowa_pin: Optional[str] = Heade
 {mem_context}
 বর্তমান ডিভাইস/সেন্সর ডাটা: {ctx_str}
 
-কঠোর নিয়মাবলি (Zero-Error Guardrails):
+কঠোর নিয়মাবলি:
 ১. সবসময় বিশুদ্ধ বাংলা ফন্টে উত্তর দেবে (কখনো Banglish লিখবে না)।
-২. কখনোই মনগড়া বা ভুয়া তথ্য দেবে না। সেন্সর বা হার্ডওয়্যার ডাটা না থাকলে সত্য কথা বলবে।
-৩. ইউজারের কমান্ড অস্পষ্ট হলে আন্দাজে কাজ না করে আগে ১ লাইনে প্রশ্ন করে নিশ্চিত হয়ে নেবে।
-৪. ওয়েবসাইট বা পেমেন্ট গেটওয়ে (bKash, Nagad, SSLCommerz, Stripe) বানাতে বললে সম্পূর্ণ কার্যকর ও নিরাপদ HTML/CSS/JS কোড 'code' ফিল্ডে দেবে।
-৫. অবশ্যই কেবল নিচের JSON ফরম্যাটে উত্তর দেবে:
+২. কখনোই মনগড়া বা ভুয়া তথ্য দেবে না।
+৩. ওয়েবসাইট বা পেমেন্ট গেটওয়ে (bKash, Nagad, SSLCommerz, Stripe) বানাতে বললে সম্পূর্ণ কার্যকর HTML/CSS/JS কোড 'code' ফিল্ডে দেবে।
+৪. অবশ্যই কেবল নিচের JSON ফরম্যাটে উত্তর দেবে:
 {{
   "reply": "তোমার স্পষ্ট ও বাস্তবসম্মত বাংলা উত্তর",
   "emotion": "calm | happy | caring | serious | focused",
@@ -242,7 +210,6 @@ async def process_command(req: CommandRequest, x_sowa_pin: Optional[str] = Heade
   "code": "ওয়েবসাইট বা অ্যাপ কোড চাইলে সম্পূর্ণ HTML কোড এখানে দাও, নাহলে ফাঁকা স্ট্রিং"
 }}"""
 
-    # Use Claude for heavy coding/web architecture if available
     if active_agent == "architect" and c_key:
         claude_raw = await call_claude_api(c_key, sys_prompt, req.text)
         if claude_raw:
@@ -263,7 +230,6 @@ async def process_command(req: CommandRequest, x_sowa_pin: Optional[str] = Heade
 
     res = await call_gemini_api(g_key, sys_prompt, contents)
     if not res.get("ok"):
-        # Self-healing log
         conn = sqlite3.connect(DB_PATH)
         conn.execute(
             "INSERT INTO self_heal_logs VALUES (?, ?, ?, ?, ?)",
@@ -272,7 +238,7 @@ async def process_command(req: CommandRequest, x_sowa_pin: Optional[str] = Heade
         conn.commit()
         conn.close()
         return {
-            "reply": f"সংযোগে সাময়িক ত্রুটি হয়েছে: {res.get('error')}। সেলফ-হিলিং ইঞ্জিন লগ সংরক্ষণ করেছে।",
+            "reply": f"সংযোগে সাময়িক ত্রুটি হয়েছে: {res.get('error')}।",
             "agent": "engineer",
             "engine": "fallback",
             "emotion": "serious",
@@ -299,7 +265,6 @@ async def process_command(req: CommandRequest, x_sowa_pin: Optional[str] = Heade
     parsed["engine"] = res["model"]
     return parsed
 
-# ================= 3-LAYER UNBREAKABLE BANGLA VOICE ENGINE =================
 class TTSRequest(BaseModel):
     text: str
     eleven_keys: List[str] = []
@@ -318,34 +283,20 @@ async def generate_unbreakable_voice(req: TTSRequest):
             if sk.strip() and sk.strip() not in keys:
                 keys.append(sk.strip())
 
-    # Layer 1: Multi-Key ElevenLabs Auto-Rotation
     async with httpx.AsyncClient(timeout=9.0) as client:
         for key in keys:
             for model_id in ["eleven_v3", "eleven_multilingual_v2"]:
                 try:
                     r = await client.post(
                         f"https://api.elevenlabs.io/v1/text-to-speech/{req.voice_id}",
-                        headers={
-                            "xi-api-key": key,
-                            "Content-Type": "application/json",
-                            "Accept": "audio/mpeg"
-                        },
-                        json={
-                            "text": clean_text,
-                            "model_id": model_id,
-                            "voice_settings": {"stability": 0.42, "similarity_boost": 0.82, "style": 0.45}
-                        }
+                        headers={"xi-api-key": key, "Content-Type": "application/json", "Accept": "audio/mpeg"},
+                        json={"text": clean_text, "model_id": model_id, "voice_settings": {"stability": 0.42, "similarity_boost": 0.82, "style": 0.45}}
                     )
                     if r.status_code == 200 and len(r.content) > 500:
-                        return Response(
-                            content=r.content,
-                            media_type="audio/mpeg",
-                            headers={"X-Voice-Engine": f"ElevenLabs ({model_id})"}
-                        )
+                        return Response(content=r.content, media_type="audio/mpeg", headers={"X-Voice-Engine": f"ElevenLabs ({model_id})"})
                 except Exception:
                     continue
 
-    # Layer 2: Unlimited Free Native Bangladeshi Neural Voice (Nabanita)
     try:
         communicate = edge_tts.Communicate(clean_text, "bn-BD-NabanitaNeural", rate="+2%", pitch="+2Hz")
         audio_chunks = bytearray()
@@ -353,17 +304,12 @@ async def generate_unbreakable_voice(req: TTSRequest):
             if chunk["type"] == "audio":
                 audio_chunks.extend(chunk["data"])
         if len(audio_chunks) > 200:
-            return Response(
-                content=bytes(audio_chunks),
-                media_type="audio/mpeg",
-                headers={"X-Voice-Engine": "Neural Bangla (Nabanita Unlimited)"}
-            )
+            return Response(content=bytes(audio_chunks), media_type="audio/mpeg", headers={"X-Voice-Engine": "Neural Bangla (Nabanita Unlimited)"})
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"ভয়েস ইঞ্জিন ত্রুটি: {str(e)}")
 
     raise HTTPException(status_code=500, detail="অডিও তৈরি সম্ভব হয়নি")
 
-# ================= REAL HEALTH VITALS ENGINE =================
 class HealthEntry(BaseModel):
     heart_rate: Optional[int] = None
     systolic: Optional[int] = None
@@ -373,12 +319,8 @@ class HealthEntry(BaseModel):
 @app.post("/api/health")
 async def record_health(entry: HealthEntry):
     conn = sqlite3.connect(DB_PATH)
-    rec_id = str(uuid.uuid4())
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    conn.execute(
-        "INSERT INTO health_logs VALUES (?, ?, ?, ?, ?, ?)",
-        (rec_id, entry.heart_rate, entry.systolic, entry.diastolic, entry.source, now)
-    )
+    conn.execute("INSERT INTO health_logs VALUES (?, ?, ?, ?, ?, ?)", (str(uuid.uuid4()), entry.heart_rate, entry.systolic, entry.diastolic, entry.source, now))
     conn.commit()
     rows = conn.execute("SELECT heart_rate, systolic, diastolic, source, recorded_at FROM health_logs ORDER BY recorded_at DESC LIMIT 15").fetchall()
     conn.close()
@@ -391,9 +333,8 @@ async def get_health():
     conn.close()
     return {"history": rows}
 
-# ================= BIKE SENTINEL & APPLE SHORTCUTS WEBHOOK =================
 class BikeAlert(BaseModel):
-    event_type: str  # "PARKING_BREACH", "VIBRATION_DETECTED", "GPS_TELEMETRY", "SAFE_LOCKED"
+    event_type: str
     lat: Optional[float] = 0.0
     lng: Optional[float] = 0.0
     speed_kmh: Optional[float] = 0.0
@@ -403,10 +344,7 @@ class BikeAlert(BaseModel):
 async def bike_sentinel_webhook(alert: BikeAlert):
     conn = sqlite3.connect(DB_PATH)
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    conn.execute(
-        "INSERT INTO bike_events VALUES (?, ?, ?, ?, ?, ?, ?)",
-        (str(uuid.uuid4()), alert.event_type, alert.lat, alert.lng, alert.speed_kmh, alert.details, now)
-    )
+    conn.execute("INSERT INTO bike_events VALUES (?, ?, ?, ?, ?, ?, ?)", (str(uuid.uuid4()), alert.event_type, alert.lat, alert.lng, alert.speed_kmh, alert.details, now))
     conn.commit()
     conn.close()
     vault_set("bike_latest_status", json.dumps(alert.dict(), ensure_ascii=False))
@@ -418,12 +356,8 @@ async def get_bike_status():
     conn = sqlite3.connect(DB_PATH)
     events = conn.execute("SELECT event_type, lat, lng, speed_kmh, details, recorded_at FROM bike_events ORDER BY recorded_at DESC LIMIT 10").fetchall()
     conn.close()
-    return {
-        "latest": json.loads(raw) if raw else None,
-        "events": events
-    }
+    return {"latest": json.loads(raw) if raw else None, "events": events}
 
-# ================= n8n & UNIVERSAL AUTOMATION HUB =================
 class AutomationItem(BaseModel):
     name: str
     trigger_type: str
@@ -443,10 +377,7 @@ async def run_automation(item: AutomationItem):
                 status_res = f"WEBHOOK_HTTP_{r.status_code}"
         except Exception as e:
             status_res = f"WEBHOOK_ERROR: {str(e)}"
-    conn.execute(
-        "INSERT INTO automations VALUES (?, ?, ?, ?, ?, ?, ?)",
-        (aid, item.name, item.trigger_type, item.webhook_url, item.payload, status_res, now)
-    )
+    conn.execute("INSERT INTO automations VALUES (?, ?, ?, ?, ?, ?, ?)", (aid, item.name, item.trigger_type, item.webhook_url, item.payload, status_res, now))
     conn.commit()
     conn.close()
     return {"id": aid, "status": status_res, "time": now}
@@ -458,7 +389,6 @@ async def list_automations():
     conn.close()
     return {"items": rows}
 
-# ================= VAULT SETTINGS & DIAGNOSTICS =================
 class VaultConfig(BaseModel):
     gemini_key: Optional[str] = None
     claude_key: Optional[str] = None
