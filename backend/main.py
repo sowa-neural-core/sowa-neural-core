@@ -374,6 +374,8 @@ def v6_final_acceptance_report():
 app.mount("/iphone", StaticFiles(directory="frontend/iphone", html=True), name="iphone_ui")
 app.mount("/laptop", StaticFiles(directory="frontend/laptop", html=True), name="laptop_ui")
 
+app.mount("/static", StaticFiles(directory="frontend/static"), name="static")
+
 @app.get("/")
 def root_device_router(request: Request):
     ua = (request.headers.get("user-agent") or "").lower()

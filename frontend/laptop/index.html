@@ -26,7 +26,6 @@
       display: flex;
       flex-direction: column;
     }
-    /* TOP HEADER BAR */
     .topbar {
       height: 54px;
       display: flex;
@@ -64,8 +63,6 @@
       box-shadow: 0 0 12px rgba(0, 240, 255, 0.35);
     }
     .pill.gold { border-color: rgba(245,185,66,0.5); color: #ffe09e; }
-
-    /* MAIN 3-COLUMN SPATIAL COCKPIT */
     .cockpit {
       flex: 1;
       display: grid;
@@ -97,8 +94,6 @@
       align-items: center;
       background: rgba(0, 240, 255, 0.04);
     }
-
-    /* LEFT COLUMN: 20 ROOMS + 3D BANGLADESH GEOSPATIAL MAP */
     .left-col { display: flex; flex-direction: column; gap: 10px; height: 100%; }
     .rooms-box { flex: 1.05; min-height: 0; }
     .room-grid {
@@ -129,8 +124,6 @@
     }
     .map-box { flex: 0.95; position: relative; }
     #bdMapCanvas { width: 100%; height: 100%; display: block; }
-
-    /* CENTER COLUMN: LOCKED 3D HOLOGRAPHIC SOWA FACE + TELEMETRY RINGS + COMMAND CONSOLE */
     .center-col {
       display: flex;
       flex-direction: column;
@@ -161,7 +154,6 @@
     .ring-3 { width: 395px; height: 395px; border-color: rgba(245, 185, 66, 0.22); }
     @keyframes spinCW { 100% { transform: rotate(360deg); } }
     @keyframes spinCCW { 100% { transform: rotate(-360deg); } }
-
     .sowa-face-wrap {
       position: relative;
       width: 220px;
@@ -214,8 +206,6 @@
     .speaking-glow .sowa-portrait {
       filter: contrast(1.1) saturate(1.2) drop-shadow(0 0 32px rgba(245, 185, 66, 0.95));
     }
-
-    /* CHAT & WORKSPACE PANEL IN CENTER */
     .console-box { flex: 0.95; min-height: 0; }
     .chat-feed {
       flex: 1;
@@ -261,8 +251,6 @@
       font-size: 0.9rem;
       outline: none;
     }
-
-    /* RIGHT COLUMN: BIKE GUARD RADAR + LIVE CODE/WEBSITE + BUSINESS KPI */
     .right-col { display: flex; flex-direction: column; gap: 10px; height: 100%; }
     .radar-box { flex: 1; position: relative; }
     #radarCanvas { width: 100%; height: 100%; display: block; }
@@ -284,8 +272,6 @@
       border-radius: 8px;
       font-size: 0.8rem;
     }
-
-    /* BOTTOM WAVEFORM & CAMERA HUD BAR */
     .bottom-hud {
       height: 58px;
       background: rgba(4, 13, 24, 0.95);
@@ -313,7 +299,6 @@
   </div>
 
   <div class="cockpit">
-    <!-- LEFT: 20 ROOMS + 3D BANGLADESH MAP -->
     <div class="left-col">
       <div class="glass-card rooms-box">
         <div class="card-head"><span>20-ROOM MULTI-ACCESS SELECTOR</span><span>V7.0</span></div>
@@ -325,7 +310,6 @@
       </div>
     </div>
 
-    <!-- CENTER: LOCKED STRAIGHT 3D HOLOGRAPHIC FACE + CONSOLE -->
     <div class="center-col">
       <div class="holo-stage" id="holoStage">
         <div class="persona-badge" id="personaState">SOWA HOLOGRAPHIC CORE • READY</div>
@@ -357,7 +341,6 @@
       </div>
     </div>
 
-    <!-- RIGHT: BIKE GUARD RADAR + LIVE CODE / VAULT / KPI -->
     <div class="right-col">
       <div class="glass-card radar-box">
         <div class="card-head"><span>BIKE GUARD & DEFENSE RADAR</span><span id="bikeStatusBadge" style="color:var(--emerald)">VERIFIED</span></div>
@@ -396,7 +379,6 @@
       return h;
     }
 
-    // Unlock browser autoplay audio on first user click/touch anywhere
     window.addEventListener('pointerdown', () => {
       if (pendingAutoVoiceText && voiceEnabled) {
         const t = pendingAutoVoiceText;
@@ -535,7 +517,7 @@
 
     async function buildQuickWebsite() {
       document.getElementById('rightPanelTitle').textContent = '🌐 WORLD-CLASS WEBSITE STUDIO';
-      document.getElementById('studioBody').textContent = '⏳ Kanya Kothon / বিজনেসের জন্য প্রো-লেভেল ওয়েবসাইট ও সোর্স কোড তৈরি হচ্ছে...';
+      document.getElementById('studioBody').textContent = '⏳ প্রো-লেভেল ওয়েবসাইট ও সোর্স কোড তৈরি হচ্ছে...';
       const res = await fetch('/api/v6/websites/build', {
         method: 'POST',
         headers: authHeaders(),
@@ -607,7 +589,6 @@
       } catch (e) {}
     }
 
-    // LIVE MOTION GRAPHICS: 3D BANGLADESH MAP, TACTICAL RADAR & VOICE WAVEFORM
     function initMotionGraphics() {
       const mapC = document.getElementById('bdMapCanvas');
       const radC = document.getElementById('radarCanvas');
@@ -616,7 +597,6 @@
 
       function draw() {
         t += 0.03;
-        // 1. Bangladesh Geospatial Grid & Elenga Node
         if (mapC) {
           mapC.width = mapC.clientWidth; mapC.height = mapC.clientHeight;
           const ctx = mapC.getContext('2d');
@@ -630,14 +610,12 @@
           ctx.moveTo(cx - 35, cy - 65); ctx.lineTo(cx + 15, cy - 55); ctx.lineTo(cx + 42, cy - 10);
           ctx.lineTo(cx + 50, cy + 58); ctx.lineTo(cx + 18, cy + 45); ctx.lineTo(cx - 28, cy + 48);
           ctx.lineTo(cx - 42, cy + 5); ctx.closePath(); ctx.stroke();
-          // Pulsing Elenga Tangail Hub
           const r = 6 + Math.sin(t * 2) * 3;
           ctx.fillStyle = '#f5b942';
           ctx.beginPath(); ctx.arc(cx - 6, cy - 12, 4, 0, Math.PI * 2); ctx.fill();
           ctx.strokeStyle = 'rgba(245, 185, 66, 0.6)';
           ctx.beginPath(); ctx.arc(cx - 6, cy - 12, r * 2, 0, Math.PI * 2); ctx.stroke();
         }
-        // 2. Sweeping Bike Guard & Cyber Radar
         if (radC) {
           radC.width = radC.clientWidth; radC.height = radC.clientHeight;
           const ctx = radC.getContext('2d');
@@ -655,7 +633,6 @@
           ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, maxR, 0, 0.65); ctx.closePath(); ctx.fill();
           ctx.restore();
         }
-        // 3. Voice Spectrum Waveform
         if (wavC) {
           wavC.width = wavC.clientWidth; wavC.height = wavC.clientHeight;
           const ctx = wavC.getContext('2d');
