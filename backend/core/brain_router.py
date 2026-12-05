@@ -1,0 +1,285 @@
+import json
+import uuid
+from typing import Any, Dict, List, Optional
+import httpx
+from backend.core.database import get_db
+from backend.core.memory_vault import vault_get_secret, search_memories, store_memory
+from backend.core.policy_engine import requires_approval, create_approval_request
+from backend.core.trust_engine import utc_now_iso
+
+AGENT_ROSTER = {
+    "commander": "SOWA V3.0 Master Commander & Intent Router",
+    "memory": "7-Layer Knowledge & Source Ledger",
+    "cyber": "Cyber Defence & Digital Forensics Analyst",
+    "bike": "Bike Guard Hardware & Geofence Sentinel",
+    "creative": "Creative Intelligence & Media Director",
+    "business": "Business Intelligence & Ads Strategist",
+    "architect": "Full-Stack Development & Sandbox Engineer",
+    "automation": "n8n & Cross-Device Workflow Orchestrator",
+}
+
+def classify_intent_and_agent(text: str, mode: str) -> Dict[str, Any]:
+    t = text.lower()
+    sensitive_action = None
+    if any(k in t for k in ["ডিলিট করো", "delete all", "মুছে ফেলো"]):
+        sensitive_action = "delete"
+    elif any(k in t for k in ["পাবলিশ করো", "publish now", "পোস্ট করে দাও"]):
+        sensitive_action = "publish"
+    elif any(k in t for k in ["অ্যাড চালু করো", "spend budget", "টাকা খরচ"]):
+        sensitive_action = "spend"
+    elif any(k in t for k in ["cirt-এ পাঠাও", "submit cirt"]):
+        sensitive_action = "submit_cirt_report"
+
+    agent = mode if mode in AGENT_ROSTER else "commander"
+    if agent == "commander":
+        if any(k in t for k in ["cyber", "সাইবার", "ফিশিং", "hack", "forensic", "ফরেনসিক", "cirt", "owasp"]):
+            agent = "cyber"
+        elif any(k in t for k in ["bike", "বাইক", "mitag", "geofence", "ট্র্যাকার"]):
+            agent = "bike"
+        elif any(k in t for k in ["website", "ওয়েবসাইট", "code", "কোড", "html", "python", "bkash", "বিকাশ"]):
+            agent = "architect"
+        elif any(k in t for k in ["ads", "অ্যাড", "seo", "business", "মার্কেটিং", "upwork", "fiverr"]):
+            agent = "business"
+        elif any(k in t for k in ["video", "ভিডিও", "design", "ডিজাইন", "logo", "লোগো", "motion"]):
+            agent = "creative"
+        elif any(k in t for k in ["n8n", "automation", "অটোমেশন", "workflow"]):
+            agent = "automation"
+
+    return {
+        "agent": agent,
+        "sensitive_action": sensitive_action,
+        "plan_steps": [
+            "১. অনুমোদিত মেমোরি ও সোর্স লেজার যাচাই",
+            f"২. {AGENT_ROSTER[agent]} দ্বারা বিশ্লেষণ",
+            "৩. Zero-Fabrication ট্রাস্ট ও এভিডেন্স লেবেল যুক্তকরণ",
+        ],
+    }
+
+async def _call_gemini_cascade(api_key: str, sys_prompt: str, contents: list) -> Dict[str, Any]:
+    if not api_key:
+        return {"ok": False, "error": "Gemini API Key অনুপস্থিত (UNAVAILABLE)"}
+    last_err = "Gemini সংযোগ ব্যর্থ"
+    models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"]
+    async with httpx.AsyncClient(timeout=22.0) as client:
+        for m in models:
+            try:
+                if api_key.startswith("AQ."):
+                    url = f"https://aiplatform.googleapis.com/v1/publishers/google/models/{m}:generateContent?key={api_key}"
+                    payload = {
+                        "systemInstruction": {"parts": [{"text": sys_prompt}]},
+                        "contents": contents,
+                        "generationConfig": {"temperature": 0.55},
+                    }
+                    res = await client.post(url, json=payload)
+                else:
+                    url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
+                    payload = {
+                        "systemInstruction": {"parts": [{"text": sys_prompt}]},
+                        "contents": contents,
+                        "generationConfig": {"temperature": 0.55, "responseMimeType": "application/json"},
+                    }
+                    res = await client.post(url, headers={"x-goog-api-key": api_key}, json=payload)
+                data = res.json()
+                if res.status_code == 200:
+                    raw = data["candidates"][0]["content"]["parts"][0]["text"]
+                    return {"ok": True, "provider": f"gemini:{m}", "raw": raw}
+                last_err = data.get("error", {}).get("message", f"HTTP {res.status_code}")
+            except Exception as e:
+                last_err = str(e)
+    return {"ok": False, "error": last_err}
+
+async def _call_openai(api_key: str, sys_prompt: str, user_text: str) -> Optional[Dict[str, Any]]:
+    if not api_key:
+        return None
+    try:
+        async with httpx.AsyncClient(timeout=20.0) as client:
+            res = await client.post(
+                "https://api.openai.com/v1/chat/completions",
+                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                json={
+                    "model": "gpt-4o-mini",
+                    "messages": [
+                        {"role": "system", "content": sys_prompt},
+                        {"role": "user", "content": user_text},
+                    ],
+                    "temperature": 0.55,
+                },
+            )
+            if res.status_code == 200:
+                raw = res.json()["choices"][0]["message"]["content"]
+                return {"ok": True, "provider": "openai:gpt-4o-mini", "raw": raw}
+    except Exception:
+        return None
+    return None
+
+async def _call_claude(api_key: str, sys_prompt: str, user_text: str) -> Optional[Dict[str, Any]]:
+    if not api_key:
+        return None
+    try:
+        async with httpx.AsyncClient(timeout=22.0) as client:
+            res = await client.post(
+                "https://api.anthropic.com/v1/messages",
+                headers={
+                    "x-api-key": api_key,
+                    "anthropic-version": "2023-06-01",
+                    "content-type": "application/json",
+                },
+                json={
+                    "model": "claude-3-5-sonnet-latest",
+                    "max_tokens": 2500,
+                    "system": sys_prompt,
+                    "messages": [{"role": "user", "content": user_text}],
+                },
+            )
+            if res.status_code == 200:
+                raw = res.json()["content"][0]["text"]
+                return {"ok": True, "provider": "anthropic:claude-3.5-sonnet", "raw": raw}
+    except Exception:
+        return None
+    return None
+
+async def orchestrate_command(
+    text: str,
+    mode: str = "commander",
+    history: Optional[List[Dict[str, str]]] = None,
+    gemini_key: Optional[str] = None,
+    openai_key: Optional[str] = None,
+    claude_key: Optional[str] = None,
+    context_data: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    task_id = f"tsk_{uuid.uuid4().hex[:12]}"
+    started_at = utc_now_iso()
+    routing = classify_intent_and_agent(text, mode)
+    agent = routing["agent"]
+
+    if routing["sensitive_action"] and requires_approval(routing["sensitive_action"]):
+        approval = create_approval_request(
+            task_id=task_id,
+            action_type=routing["sensitive_action"],
+            action_summary=f"কমান্ড: {text}",
+            risk_level="HIGH",
+            scope=agent,
+            payload={"text": text, "mode": mode},
+        )
+        return {
+            "task_id": task_id,
+            "reply": f"⚠️ অনুমোদন প্রয়োজন: '{text}' কাজটি কার্যকর করার আগে তোমার চূড়ান্ত অনুমতি দরকার। Approvals প্যানেল থেকে অনুমোদন দাও।",
+            "agent": agent,
+            "engine": "policy-gate",
+            "verification_state": "PENDING_APPROVAL",
+            "approval": approval,
+            "plan": routing["plan_steps"],
+            "code": "",
+        }
+
+    g_key = (gemini_key or vault_get_secret("gemini_key")).strip()
+    o_key = (openai_key or vault_get_secret("openai_key")).strip()
+    c_key = (claude_key or vault_get_secret("claude_key")).strip()
+
+    relevant_mems = search_memories(text[:25], limit=6)
+    mem_text = "\n".join([f"- [{m['type']} | conf:{m['confidence']}] {m['content']}" for m in relevant_mems]) or "কোনো প্রাসঙ্গিক মেমোরি নেই।"
+    ctx_json = json.dumps(context_data or {}, ensure_ascii=False)
+
+    sys_prompt = f'''তুমি SOWA NEURAL MATRIX V3.0 — খন্দকার রিসাল আহমেদের ব্যক্তিগত, প্রমাণ-নির্ভর (Evidence-First) AI অপারেটিং সিস্টেম।
+বর্তমান সক্রিয় এজেন্ট: {AGENT_ROSTER[agent]}।
+সংরক্ষিত যাচাইকৃত মেমোরি:
+{mem_text}
+ডিভাইস ও সেন্সর টেলিমেট্রি: {ctx_json}
+
+বাধ্যতামূলক নিয়ম:
+১. সর্বদা বিশুদ্ধ বাংলা ফন্টে উত্তর দেবে (কখনো Banglish ব্যবহার করবে না)।
+২. কখনোই কাল্পনিক তথ্য, ভুয়া লাইভ লোকেশন, বা ভুয়া সাফল্য দাবি করবে না। তথ্য না থাকলে স্পষ্টভাবে 'তথ্য অনুপস্থিত (UNAVAILABLE)' বলবে।
+৩. যাচাইকৃত তথ্য (VERIFIED) এবং অনুমান/বিশ্লেষণ (INFERENCE) আলাদাভাবে উল্লেখ করবে।
+৪. অবশ্যই কেবল নিচের JSON ফরম্যাটে উত্তর দেবে:
+{{
+  "reply": "স্পষ্ট, প্রমাণ-নির্ভর বাংলা উত্তর",
+  "fact_type": "VERIFIED | INFERENCE | PARTIAL",
+  "save_memory": "স্থায়ীভাবে মনে রাখার মতো নতুন তথ্য থাকলে লেখো, নাহলে ফাঁকা",
+  "memory_category": "knowledge | preference | project",
+  "code": "ওয়েবসাইট বা কোড চাইলে সম্পূর্ণ কোড এখানে দাও, নাহলে ফাঁকা"
+}}'''
+
+    provider_res = None
+    if agent == "architect" and c_key:
+        provider_res = await _call_claude(c_key, sys_prompt, text)
+    if not provider_res and agent == "business" and o_key:
+        provider_res = await _call_openai(o_key, sys_prompt, text)
+
+    if not provider_res:
+        contents = []
+        for h in (history or [])[-8:]:
+            role = "user" if h.get("role") == "user" else "model"
+            contents.append({"role": role, "parts": [{"text": h.get("text", "")}]})
+        contents.append({"role": "user", "parts": [{"text": text}]})
+        provider_res = await _call_gemini_cascade(g_key, sys_prompt, contents)
+
+    if not provider_res or not provider_res.get("ok"):
+        if relevant_mems:
+            offline_summary = "\n".join([f"• {m['content']} (উৎস: {m['source']})" for m in relevant_mems])
+            return {
+                "task_id": task_id,
+                "reply": f"ক্লাউড AI সংযোগ বর্তমানে অনুপস্থিত, তবে সংরক্ষিত লোকাল মেমোরি থেকে প্রাসঙ্গিক তথ্য পাওয়া গেছে:\n{offline_summary}",
+                "agent": "memory",
+                "engine": "local-memory-fallback",
+                "verification_state": "PARTIAL",
+                "plan": routing["plan_steps"],
+                "code": "",
+            }
+        err_detail = provider_res.get("error") if provider_res else "কোনো AI Provider API Key যুক্ত নেই"
+        store_memory("error_recovery", f"Provider failure on task {task_id}: {err_detail}", "brain_router", 0.95)
+        return {
+            "task_id": task_id,
+            "reply": f"সংযোগ ব্যর্থ (UNAVAILABLE): {err_detail}। সেটিংস ভল্টে তোমার Gemini/OpenAI/Claude API Key যাচাই করো।",
+            "agent": agent,
+            "engine": "none",
+            "verification_state": "UNAVAILABLE",
+            "plan": routing["plan_steps"],
+            "code": "",
+        }
+
+    raw_text = provider_res["raw"]
+    try:
+        cleaned = raw_text.replace("```json", "").replace("```", "").strip()
+        parsed = json.loads(cleaned[cleaned.find("{"):cleaned.rfind("}") + 1])
+    except Exception:
+        parsed = {"reply": raw_text, "fact_type": "INFERENCE", "save_memory": "", "code": ""}
+
+    if parsed.get("save_memory"):
+        store_memory(
+            parsed.get("memory_category", "knowledge"),
+            parsed["save_memory"],
+            f"ai:{provider_res['provider']}",
+            confidence=0.82,
+        )
+
+    v_state = "VERIFIED" if parsed.get("fact_type") == "VERIFIED" else "PARTIAL"
+    finished_at = utc_now_iso()
+
+    with get_db() as db:
+        db.execute(
+            "INSERT INTO task_ledger VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                task_id,
+                text,
+                json.dumps(routing["plan_steps"], ensure_ascii=False),
+                agent,
+                provider_res["provider"],
+                "COMPLETED",
+                v_state,
+                json.dumps({"fact_type": parsed.get("fact_type", "INFERENCE")}, ensure_ascii=False),
+                started_at,
+                finished_at,
+            ),
+        )
+
+    return {
+        "task_id": task_id,
+        "reply": parsed.get("reply", raw_text),
+        "agent": agent,
+        "engine": provider_res["provider"],
+        "verification_state": v_state,
+        "fact_type": parsed.get("fact_type", "INFERENCE"),
+        "plan": routing["plan_steps"],
+        "code": parsed.get("code", ""),
+        "timestamp": finished_at,
+    }
