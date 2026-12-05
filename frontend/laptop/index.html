@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SOWA NEURAL MATRIX V5.0 • Ultimate 3D AI Headquarters</title>
+  <title>SOWA NEURAL MATRIX V6.0 • Ultimate 3D AI Headquarters</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <style>
     :root {
@@ -140,7 +140,7 @@
       width: calc(100vw - 284px);
       height: calc(100vh - 130px);
       z-index: 25;
-      background: rgba(7, 13, 27, 0.84);
+      background: rgba(7, 13, 27, 0.60);
       backdrop-filter: blur(20px);
       border: 1px solid var(--border);
       border-radius: 20px;
@@ -288,11 +288,13 @@
   <!-- TOP HUD -->
   <div class="top-hud">
     <div style="display:flex;align-items:center;gap:10px;">
-      <span class="brand">SOWA NEURAL MATRIX V5.0</span>
+      <span class="brand">SOWA NEURAL MATRIX V6.0</span>
       <span id="roomBadge" class="pill">🏛️ Main Entrance & AI Welcome Hall</span>
     </div>
     <div class="hud-group">
       <span id="modelHud" class="pill model" onclick="probeSystem(true)">⚡ মডেল যাচাই হচ্ছে...</span>
+      <button class="pill" onclick="toggleMinimize()">👁️ 3D হলোগ্রাম</button>
+      <button class="pill" onclick="openZone('v6studio', 'V6.0 ওয়েব, রিসার্চ, ক্রিয়েটিভ ও প্রোডাক্ট স্টুডিও')">🚀 V6.0 স্টুডিও</button>
       <button class="pill" onclick="openZone('caps200', '২০০ ক্যাপাবিলিটি ট্রুথ ম্যাট্রিক্স')">📋 ২০০ ফিচার ম্যাট্রিক্স</button>
       <button class="pill" onclick="openZone('business', 'Business Intelligence Centre')">💼 বিজনেস সেন্টার</button>
       <button class="pill" onclick="openZone('feature_lab', 'AI Feature Development Lab')">🧪 ফিচার ল্যাব</button>
@@ -557,6 +559,83 @@
         </div>
       </div>
 
+      
+      <!-- ZONE: V6.0 UNIFIED DEPARTMENTS (RESEARCH, WEB ENG, REPAIR, SECURITY, ARCH, CREATIVE, PRODUCTS, OFFICE DOCS) -->
+      <div id="zone-v6studio" class="zone-view">
+        <div class="grid-2">
+          <div class="card">
+            <h4>🔬 Autonomous AI Research Observatory & Scheduler</h4>
+            <div style="display:flex;gap:6px;margin-bottom:8px;">
+              <input id="v6ResTopic" placeholder="গবেষণার বিষয় (যেমন: AI Agent Framework 2026)" />
+              <button class="btn" onclick="runV6Research()">রিসার্চ করো</button>
+            </div>
+            <div style="display:flex;gap:6px;margin-bottom:8px;">
+              <button class="win-btn" onclick="runSched('daily')">▶️ Daily Run</button>
+              <button class="win-btn" onclick="runSched('weekly')">▶️ Weekly Run</button>
+              <button class="win-btn" onclick="runSched('monthly')">▶️ Monthly Run</button>
+              <button class="win-btn" onclick="runSelfAudit()">🩺 Self-Audit</button>
+            </div>
+            <div id="v6ResOut" style="font-size:12px;color:var(--muted);max-height:170px;overflow-y:auto;"></div>
+          </div>
+
+          <div class="card">
+            <h4>🌐 Website Engineering Studio + Diagnostics & Repair</h4>
+            <div style="display:flex;gap:6px;margin-bottom:6px;">
+              <input id="v6SiteName" placeholder="ব্যবসার নাম (যেমন: Kanya Kothon)" />
+              <button class="btn" onclick="buildV6Website()">ওয়েবসাইট তৈরি করো</button>
+            </div>
+            <div style="display:flex;gap:6px;margin-bottom:6px;">
+              <input id="v6RepairTarget" placeholder="মেরামতের জন্য URL অথবা HTML দিন..." />
+              <button class="btn sec" onclick="repairV6Website()">ত্রুটি ও রিপেয়ার</button>
+            </div>
+            <div id="v6WebOut" style="font-size:12px;color:var(--green);"></div>
+            <iframe id="v6SitePreview" sandbox="allow-scripts" style="width:100%;height:140px;background:#fff;border-radius:8px;border:none;margin-top:6px;"></iframe>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h4>🎨 Connected Creative Factory (SVG Logo, Motion, Theme & Video)</h4>
+            <div style="display:flex;gap:6px;margin-bottom:6px;">
+              <input id="v6BrandName" placeholder="ব্র্যান্ড নাম" />
+              <input id="v6BrandTag" placeholder="স্লোগান / ট্যাগলাইন" />
+              <button class="btn" onclick="runBrandFactory()">ব্র্যান্ড তৈরি করো</button>
+            </div>
+            <div id="v6SvgOut" style="display:flex;gap:10px;align-items:center;margin-top:6px;"></div>
+            <div id="v6VideoOut" style="font-size:11.5px;color:var(--muted);margin-top:6px;"></div>
+          </div>
+
+          <div class="card">
+            <h4>🏛️ Architecture, Security & Office Docs (DOCX / XLSX / PPTX)</h4>
+            <div style="display:flex;gap:6px;margin-bottom:6px;">
+              <input id="v6ArchName" placeholder="সিস্টেমের নাম (যেমন: SOWA SaaS)" />
+              <button class="btn" onclick="genArchitecture()">আর্কিটেকচার</button>
+              <button class="btn sec" onclick="runSecReview()">সিকিউরিটি চেক</button>
+            </div>
+            <div style="display:flex;gap:6px;margin-bottom:6px;">
+              <input id="v6DocTitle" placeholder="ডকুমেন্ট শিরোনাম" />
+              <select id="v6DocFmt" style="width:110px;">
+                <option value="docx">DOCX</option>
+                <option value="xlsx">XLSX</option>
+                <option value="pptx">PPTX</option>
+              </select>
+              <button class="btn" onclick="exportOfficeDoc()">ডাউনলোড</button>
+            </div>
+            <pre id="v6ArchOut" class="code-out" style="max-height:110px;">// Architecture & Security output</pre>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4>🏭 AI Product Factory & V6.0 Final Acceptance Matrix (Part 22)</h4>
+          <div style="display:flex;gap:6px;margin-bottom:8px;">
+            <input id="v6ProdName" placeholder="নতুন AI প্রোডাক্টের নাম (যেমন: Clinic Appointment AI Bot)" />
+            <button class="btn" onclick="createAIProduct()">প্রোটোটাইপ তৈরি করো</button>
+            <button class="btn sec" onclick="loadV6Acceptance()">📊 V6.0 Acceptance Report</button>
+          </div>
+          <div id="v6AccOut" style="font-size:12px;max-height:150px;overflow-y:auto;"></div>
+        </div>
+      </div>
+    
       <!-- ZONE: 200 CAPABILITIES TRUTH MATRIX -->
       <div id="zone-caps200" class="zone-view">
         <div class="card">
@@ -954,7 +1033,99 @@
     async function decideFeature(id, approved) {
       await fetch(`/api/v5/feature-lab/proposals/${id}/decide`, { method: 'POST', headers: authHeaders(), body: JSON.stringify({ approved }) });
       loadFeatureProposals();
-      loadV5Capabilities();
+      
+    // Keyboard Shortcut: Ctrl+K to open Command Console
+    window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        openZone('command', '১. পার্সোনাল কমান্ড ও মাল্টি-LLM নিউরাল কোর');
+        document.getElementById('cmdInput').focus();
+      }
+    });
+
+    async function runV6Research() {
+      const topic = document.getElementById('v6ResTopic').value.trim() || 'AI Agents';
+      document.getElementById('v6ResOut').textContent = 'পাবলিক সোর্স থেকে গবেষণা চলছে...';
+      const r = await fetch('/api/v6/research/discover', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ topic }) });
+      const d = await r.json();
+      document.getElementById('v6ResOut').innerHTML = (d.discoveries || []).map(x =>
+        `<div><b>${x.title}</b> (${x.license_info}) — <a href="${x.official_source}" target="_blank" style="color:var(--accent);">Source</a><br/><small>${x.features}</small></div><hr style="border-color:rgba(255,255,255,0.06);"/>`
+      ).join('');
+    }
+    async function runSched(cad) {
+      const r = await fetch(`/api/v6/research/schedules/${cad}/run`, { method: 'POST', headers: authHeaders() });
+      const d = await r.json();
+      document.getElementById('v6ResOut').textContent = `✅ ${cad.toUpperCase()} রিসার্চ সম্পন্ন হয়েছে (${d.executed_at})`;
+    }
+    async function runSelfAudit() {
+      const r = await fetch('/api/v6/self-audit/inspect', { headers: authHeaders() });
+      const d = await r.json();
+      document.getElementById('v6ResOut').innerHTML = `<b>Active Modules:</b> ${d.modules_present_count} | <b>Missing:</b> ${d.missing_modules.length}<br/>` +
+        (d.external_dependencies || []).map(x => `⚠️ ${x.integration}: ${x.status}`).join('<br/>');
+    }
+    async function buildV6Website() {
+      const business_name = document.getElementById('v6SiteName').value.trim() || 'SOWA Venture';
+      const r = await fetch('/api/v6/websites/build', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ business_name }) });
+      const d = await r.json();
+      document.getElementById('v6WebOut').innerHTML = `✅ তৈরি হয়েছে (${d.site_id}) • <a href="/api/v6/websites/${d.site_id}/export-zip" style="color:var(--accent);">ZIP ডাউনলোড</a>`;
+      document.getElementById('v6SitePreview').srcdoc = d.preview_html;
+    }
+    async function repairV6Website() {
+      const target = document.getElementById('v6RepairTarget').value.trim();
+      if (!target) return;
+      const body = target.startsWith('http') ? { target } : { target: 'inline-html', raw_html: target };
+      const r = await fetch('/api/v6/websites/diagnose-and-repair', { method: 'POST', headers: authHeaders(), body: JSON.stringify(body) });
+      const d = await r.json();
+      document.getElementById('v6WebOut').textContent = d.verification_state === 'PENDING_APPROVAL'
+        ? `🔧 Score: ${d.before_score} -> ${d.after_score} (${d.issues_found.length} issues found, Approval required)`
+        : (d.error || 'Done');
+    }
+    async function runBrandFactory() {
+      const brand_name = document.getElementById('v6BrandName').value.trim() || 'SOWA Brand';
+      const tagline = document.getElementById('v6BrandTag').value.trim() || 'Smart Innovation';
+      const r = await fetch('/api/v6/creative/brand-factory', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ brand_name, tagline }) });
+      const d = await r.json();
+      document.getElementById('v6SvgOut').innerHTML = `<div style="width:90px;">${d.logo_svg}</div><div style="flex:1;">${d.motion_svg}</div>`;
+      document.getElementById('v6VideoOut').textContent = `🎬 Video Script & SRT Ready | ${d.video_package.external_video_render_status}`;
+    }
+    async function genArchitecture() {
+      const system_name = document.getElementById('v6ArchName').value.trim() || 'SOWA Platform';
+      const r = await fetch('/api/v6/arch-sec/architecture/generate', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ system_name }) });
+      const d = await r.json();
+      document.getElementById('v6ArchOut').textContent = d.mermaid_diagram + '
+
+' + d.database_schema_sql;
+    }
+    async function runSecReview() {
+      const target_url = document.getElementById('v6RepairTarget').value.trim();
+      const r = await fetch('/api/v6/arch-sec/security/review', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ target_url }) });
+      const d = await r.json();
+      document.getElementById('v6ArchOut').textContent = JSON.stringify(d.findings, null, 2);
+    }
+    async function exportOfficeDoc() {
+      const title = document.getElementById('v6DocTitle').value.trim() || 'SOWA V6 Executive Report';
+      const format = document.getElementById('v6DocFmt').value;
+      const r = await fetch('/api/v6/products/office-export', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ title, content: 'Verified report generated by SOWA V6.0', format }) });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(await r.blob());
+      a.download = `sowa_v6_doc.${format}`;
+      a.click();
+    }
+    async function createAIProduct() {
+      const name = document.getElementById('v6ProdName').value.trim() || 'AI Support Agent';
+      const r = await fetch('/api/v6/products/create', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ name }) });
+      const d = await r.json();
+      document.getElementById('v6AccOut').textContent = `✅ Product Prototype: ${d.product_id} | Sales: ${d.actual_sales_bdt} BDT | ${d.note}`;
+    }
+    async function loadV6Acceptance() {
+      const r = await fetch('/api/v6/acceptance-report', { headers: authHeaders() });
+      const d = await r.json();
+      document.getElementById('v6AccOut').innerHTML = (d.acceptance_matrix || []).map(m =>
+        `<div><b>${m.part}: ${m.feature}</b> — <span class="status-chip">${m.status}</span> <small>(${m.evidence})</small></div>`
+      ).join('');
+    }
+    
+    loadV5Capabilities();
     }
 
     async function rollbackFeature(id) {
@@ -1138,6 +1309,98 @@
       } catch (_) {}
     }
 
+    
+    // Keyboard Shortcut: Ctrl+K to open Command Console
+    window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        openZone('command', '১. পার্সোনাল কমান্ড ও মাল্টি-LLM নিউরাল কোর');
+        document.getElementById('cmdInput').focus();
+      }
+    });
+
+    async function runV6Research() {
+      const topic = document.getElementById('v6ResTopic').value.trim() || 'AI Agents';
+      document.getElementById('v6ResOut').textContent = 'পাবলিক সোর্স থেকে গবেষণা চলছে...';
+      const r = await fetch('/api/v6/research/discover', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ topic }) });
+      const d = await r.json();
+      document.getElementById('v6ResOut').innerHTML = (d.discoveries || []).map(x =>
+        `<div><b>${x.title}</b> (${x.license_info}) — <a href="${x.official_source}" target="_blank" style="color:var(--accent);">Source</a><br/><small>${x.features}</small></div><hr style="border-color:rgba(255,255,255,0.06);"/>`
+      ).join('');
+    }
+    async function runSched(cad) {
+      const r = await fetch(`/api/v6/research/schedules/${cad}/run`, { method: 'POST', headers: authHeaders() });
+      const d = await r.json();
+      document.getElementById('v6ResOut').textContent = `✅ ${cad.toUpperCase()} রিসার্চ সম্পন্ন হয়েছে (${d.executed_at})`;
+    }
+    async function runSelfAudit() {
+      const r = await fetch('/api/v6/self-audit/inspect', { headers: authHeaders() });
+      const d = await r.json();
+      document.getElementById('v6ResOut').innerHTML = `<b>Active Modules:</b> ${d.modules_present_count} | <b>Missing:</b> ${d.missing_modules.length}<br/>` +
+        (d.external_dependencies || []).map(x => `⚠️ ${x.integration}: ${x.status}`).join('<br/>');
+    }
+    async function buildV6Website() {
+      const business_name = document.getElementById('v6SiteName').value.trim() || 'SOWA Venture';
+      const r = await fetch('/api/v6/websites/build', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ business_name }) });
+      const d = await r.json();
+      document.getElementById('v6WebOut').innerHTML = `✅ তৈরি হয়েছে (${d.site_id}) • <a href="/api/v6/websites/${d.site_id}/export-zip" style="color:var(--accent);">ZIP ডাউনলোড</a>`;
+      document.getElementById('v6SitePreview').srcdoc = d.preview_html;
+    }
+    async function repairV6Website() {
+      const target = document.getElementById('v6RepairTarget').value.trim();
+      if (!target) return;
+      const body = target.startsWith('http') ? { target } : { target: 'inline-html', raw_html: target };
+      const r = await fetch('/api/v6/websites/diagnose-and-repair', { method: 'POST', headers: authHeaders(), body: JSON.stringify(body) });
+      const d = await r.json();
+      document.getElementById('v6WebOut').textContent = d.verification_state === 'PENDING_APPROVAL'
+        ? `🔧 Score: ${d.before_score} -> ${d.after_score} (${d.issues_found.length} issues found, Approval required)`
+        : (d.error || 'Done');
+    }
+    async function runBrandFactory() {
+      const brand_name = document.getElementById('v6BrandName').value.trim() || 'SOWA Brand';
+      const tagline = document.getElementById('v6BrandTag').value.trim() || 'Smart Innovation';
+      const r = await fetch('/api/v6/creative/brand-factory', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ brand_name, tagline }) });
+      const d = await r.json();
+      document.getElementById('v6SvgOut').innerHTML = `<div style="width:90px;">${d.logo_svg}</div><div style="flex:1;">${d.motion_svg}</div>`;
+      document.getElementById('v6VideoOut').textContent = `🎬 Video Script & SRT Ready | ${d.video_package.external_video_render_status}`;
+    }
+    async function genArchitecture() {
+      const system_name = document.getElementById('v6ArchName').value.trim() || 'SOWA Platform';
+      const r = await fetch('/api/v6/arch-sec/architecture/generate', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ system_name }) });
+      const d = await r.json();
+      document.getElementById('v6ArchOut').textContent = d.mermaid_diagram + '
+
+' + d.database_schema_sql;
+    }
+    async function runSecReview() {
+      const target_url = document.getElementById('v6RepairTarget').value.trim();
+      const r = await fetch('/api/v6/arch-sec/security/review', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ target_url }) });
+      const d = await r.json();
+      document.getElementById('v6ArchOut').textContent = JSON.stringify(d.findings, null, 2);
+    }
+    async function exportOfficeDoc() {
+      const title = document.getElementById('v6DocTitle').value.trim() || 'SOWA V6 Executive Report';
+      const format = document.getElementById('v6DocFmt').value;
+      const r = await fetch('/api/v6/products/office-export', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ title, content: 'Verified report generated by SOWA V6.0', format }) });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(await r.blob());
+      a.download = `sowa_v6_doc.${format}`;
+      a.click();
+    }
+    async function createAIProduct() {
+      const name = document.getElementById('v6ProdName').value.trim() || 'AI Support Agent';
+      const r = await fetch('/api/v6/products/create', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ name }) });
+      const d = await r.json();
+      document.getElementById('v6AccOut').textContent = `✅ Product Prototype: ${d.product_id} | Sales: ${d.actual_sales_bdt} BDT | ${d.note}`;
+    }
+    async function loadV6Acceptance() {
+      const r = await fetch('/api/v6/acceptance-report', { headers: authHeaders() });
+      const d = await r.json();
+      document.getElementById('v6AccOut').innerHTML = (d.acceptance_matrix || []).map(m =>
+        `<div><b>${m.part}: ${m.feature}</b> — <span class="status-chip">${m.status}</span> <small>(${m.evidence})</small></div>`
+      ).join('');
+    }
+    
     loadV5Capabilities();
     probeSystem(false);
   </script>

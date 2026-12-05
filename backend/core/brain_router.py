@@ -7,7 +7,7 @@ import hashlib
 from typing import Any, Dict, List, Optional
 import httpx
 from backend.core.database import get_db
-from backend.core.memory_vault import vault_get_secret, search_memories, store_memory
+from backend.core.memory_vault import vault_get_secret, vault_set_secret, search_memories, store_memory
 from backend.core.policy_engine import requires_approval, create_approval_request
 from backend.core.trust_engine import utc_now_iso
 
@@ -111,7 +111,7 @@ async def _discover_active_gemini_models(client: httpx.AsyncClient, api_key: str
         models = discovered[:4]
         _DISCOVERED_MODEL_CACHE[key_hash] = {"ts": time.time(), "models": models}
 
-    last_ok = _LAST_VERIFIED_ENGINE.get("model", "")
+    last_ok = vault_get_secret("last_working_model", "") or _LAST_VERIFIED_ENGINE.get("model", "")
     if last_ok and last_ok.startswith("gemini"):
         models = [last_ok] + [m for m in models if m != last_ok]
     return models
@@ -128,7 +128,7 @@ async def _call_gemini_self_healing(api_key: str, sys_prompt: str, contents: lis
         return {"ok": False, "error": "ভল্টে কোনো Gemini API Key যুক্ত নেই। জোন ৮ থেকে তোমার API Key সেভ করো।"}
 
     last_err = "Gemini সংযোগ ব্যর্থ"
-    timeout_cfg = httpx.Timeout(10.0, connect=4.0)
+    timeout_cfg = httpx.Timeout(15.0, connect=5.0)
     async with httpx.AsyncClient(timeout=timeout_cfg) as client:
         for k in raw_keys:
             models = await _discover_active_gemini_models(client, k)
@@ -156,6 +156,7 @@ async def _call_gemini_self_healing(api_key: str, sys_prompt: str, contents: lis
                         data = res.json()
                         if res.status_code == 200 and data.get("candidates"):
                             raw = data["candidates"][0]["content"]["parts"][0]["text"]
+                            vault_set_secret("last_working_model", m)
                             _LAST_VERIFIED_ENGINE.update({
                                 "model": m,
                                 "provider": f"gemini:{m}",
