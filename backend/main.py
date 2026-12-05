@@ -395,6 +395,16 @@ async def natural_bangla_tts(body: dict):
             continue
     return JSONResponse(status_code=200, content={"fallback": True, "text": clean_txt})
 
+
+from backend.modules.enterprise_suite import router as v11_enterprise_router, get_master_completion_and_reports
+if not any(getattr(r, "path", "").startswith("/api/v11") for r in app.routes):
+    app.include_router(v11_enterprise_router)
+
+@app.get("/favicon.ico")
+def get_favicon_svg():
+    svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#030b16"/><circle cx="16" cy="16" r="10" fill="none" stroke="#00f0ff" stroke-width="2.5"/><circle cx="16" cy="16" r="4" fill="#f5b942"/></svg>'
+    return Response(content=svg, media_type="image/svg+xml")
+
 @app.get("/")
 def root_device_router(request: Request):
     ua = (request.headers.get("user-agent") or "").lower()

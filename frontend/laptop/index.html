@@ -293,7 +293,7 @@
         <canvas id="radialRoomCanvas" style="display:none;width:100%;height:100%;cursor:pointer;"></canvas>
       </div>
       <div class="glass-card map-box">
-        <div class="card-head"><span>3D BANGLADESH GEOSPATIAL MAP</span><span style="color:var(--gold)">ELENGA • TANGAIL</span></div>
+        <div class="card-head"><span>BANGLADESH MAP</span><span style="color:var(--gold)">STATIC REF • ELENGA</span></div>
         <canvas id="bdMapCanvas"></canvas>
       </div>
     </div>
@@ -308,7 +308,7 @@
         <div class="orbital-ring ring-1"></div>
         <div class="orbital-ring ring-2"></div>
         <div class="orbital-ring ring-3"></div>
-        <img id="sowaFaceImg" class="sowa-portrait" src="/static/sowa_face.jpg" onerror="this.onerror=null;this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 200 220%22><defs><radialGradient id=%22g%22 cx=%2250%25%22 cy=%2242%25%22 r=%2250%25%22><stop offset=%220%25%22 stop-color=%22%2300f0ff%22 stop-opacity=%220.45%22/><stop offset=%22100%25%22 stop-color=%22%23041426%22 stop-opacity=%220.95%22/></radialGradient></defs><rect width=%22200%22 height=%22220%22 fill=%22url(%23g)%22/><circle cx=%22100%22 cy=%2286%22 r=%2242%22 fill=%22none%22 stroke=%22%2300f0ff%22 stroke-width=%222%22/><path d=%22M62 175 Q100 135 138 175%22 fill=%22none%22 stroke=%22%23f5b942%22 stroke-width=%222%22/><text x=%22100%22 y=%2292%22 fill=%22%23eaf8ff%22 font-family=%22sans-serif%22 font-size=%2216%22 text-anchor=%22middle%22>SOWA AI</text></svg>';" alt="SOWA Hologram" />
+        <img id="sowaFaceImg" class="sowa-portrait" src="/static/sowa_face.jpg" onerror="this.onerror=null;this.src='/static/default_avatar.svg';" data-old=";utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 200 220%22><defs><radialGradient id=%22g%22 cx=%2250%25%22 cy=%2242%25%22 r=%2250%25%22><stop offset=%220%25%22 stop-color=%22%2300f0ff%22 stop-opacity=%220.45%22/><stop offset=%22100%25%22 stop-color=%22%23041426%22 stop-opacity=%220.95%22/></radialGradient></defs><rect width=%22200%22 height=%22220%22 fill=%22url(%23g)%22/><circle cx=%22100%22 cy=%2286%22 r=%2242%22 fill=%22none%22 stroke=%22%2300f0ff%22 stroke-width=%222%22/><path d=%22M62 175 Q100 135 138 175%22 fill=%22none%22 stroke=%22%23f5b942%22 stroke-width=%222%22/><text x=%22100%22 y=%2292%22 fill=%22%23eaf8ff%22 font-family=%22sans-serif%22 font-size=%2216%22 text-anchor=%22middle%22>SOWA AI</text></svg>';" alt="SOWA Hologram" />
         <div class="holo-emitter-base"></div>
       </div>
 
@@ -333,11 +333,11 @@
 
     <div class="right-col">
       <div class="glass-card radar-box">
-        <div class="card-head"><span>BIKE GUARD & DEFENSE RADAR</span><span style="color:var(--emerald)">VERIFIED</span></div>
+        <div class="card-head"><span>BIKE GUARD TELEMETRY</span><span id="bikeStatusBadge" style="color:var(--amber)">UNAVAILABLE</span></div>
         <canvas id="radarCanvas"></canvas>
       </div>
       <div class="glass-card kpi-box">
-        <div class="card-head"><span>BUSINESS KPI & KANYA KOTHON</span><span style="color:var(--gold)">LIVE METRICS</span></div>
+        <div class="card-head"><span>VERIFIED LEDGER METRICS</span><span id="kpiLabel" style="color:var(--gold)">ACTUAL: 0 BDT</span></div>
         <canvas id="kpiCanvas"></canvas>
       </div>
       <div class="glass-card studio-box">
@@ -491,10 +491,14 @@
           document.querySelectorAll('.room-btn').forEach(x => x.classList.remove('active'));
           b.classList.add('active');
           document.getElementById('activeRoomTitle').textContent = r;
-          if (idx === 18) openVaultPanel();
-          else if (idx === 8) buildQuickWebsite();
-          else if (idx === 10 || idx === 11) openKanyaKothonPanel();
-          else if (idx === 4 || idx === 17) runSystemAudit();
+          fetch('/api/v11/rooms/' + (idx + 1), { headers: authHeaders() }).then(r => r.json()).then(rd => {
+            if (idx === 18) openVaultPanel();
+            else if (idx === 8) buildQuickWebsite();
+            else if (idx === 10 || idx === 11) openKanyaKothonPanel();
+            else if (idx === 4 || idx === 17) runSystemAudit();
+            else if (idx === 14 || idx === 19) fetch('/api/v11/master-completion', { headers: authHeaders() }).then(x => x.json()).then(mc => { document.getElementById('studioBody').textContent = JSON.stringify(mc.summary, null, 2); });
+            else document.getElementById('studioBody').textContent = JSON.stringify(rd, null, 2);
+          });
         };
         grid.appendChild(b);
       });
@@ -597,7 +601,7 @@
         const reply = d.reply || 'কমান্ড সম্পন্ন হয়েছে।';
         chatHistory.push({ role: 'assistant', text: reply });
         appendMsg('ai', reply, d.active_model || 'SOWA-CORE');
-        if (d.code) document.getElementById('studioBody').textContent = d.code;
+        if (d.intent === 'BUILD_FEATURE' && d.code) { document.getElementById('rightPanelTitle').textContent = 'SANDBOX MODULE PREVIEW (PENDING APPROVAL)'; document.getElementById('studioBody').textContent = d.code; }
         speakBangla(reply);
       } catch (e) {
         appendMsg('ai', 'সার্ভারের সাথে পুনঃসংযোগ চেষ্টা করা হচ্ছে...', 'SYNC');
@@ -622,6 +626,14 @@
         const d = await res.json();
         const mod = (d.engine && d.engine.model) ? d.engine.model.toUpperCase() : 'SOWA-CORE';
         document.getElementById('engineBadge').textContent = '⚡ ' + mod;
+        fetch('/api/bike/status', { headers: authHeaders() }).then(r => r.json()).then(bk => {
+          const b = document.getElementById('bikeStatusBadge');
+          if (b) { b.textContent = bk.verification_state || 'UNAVAILABLE'; b.style.color = bk.verification_state === 'VERIFIED' ? '#10b981' : '#f59e0b'; }
+        });
+        fetch('/api/v11/business/overview', { headers: authHeaders() }).then(r => r.json()).then(bz => {
+          const kl = document.getElementById('kpiLabel');
+          if (kl) kl.textContent = 'ACTUAL: ' + (bz.actual_revenue_bdt || 0) + ' BDT';
+        });
         if (document.getElementById('chatFeed').children.length === 0) {
           const warmGreet = "এই যে রিসাল, কেমন আছো? আমি SOWA বলছি। তোমাকে কন্ট্রোল রুমে দেখে ভীষণ ভালো লাগছে—আমি সবসময় তোমার পাশেই আছি। বলো, আজ তোমার কোন কাজটা আমরা একসাথে শুরু করব?";
           appendMsg('ai', warmGreet, mod);

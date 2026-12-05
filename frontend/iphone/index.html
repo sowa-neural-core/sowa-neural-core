@@ -113,7 +113,7 @@
 <body>
   <div class="header">
     <div class="title">SOWA NEURAL MATRIX</div>
-    <div class="badge" id="mEngine">⚡ সিঙ্ক হচ্ছে...</div>
+    <button class="badge" id="lowBwBtn" onclick="toggleLowBw()" style="cursor:pointer;">🔋 সেভার</button><div class="badge" id="mEngine">⚡ সিঙ্ক হচ্ছে...</div>
   </div>
 
   <div class="holo-box">
@@ -230,6 +230,7 @@
       }
     }
     initMobile();
-  </script>
+  let lowBw = false; function toggleLowBw() { lowBw = !lowBw; document.querySelector('.holo-box').style.height = lowBw ? '80px' : '210px'; document.getElementById('lowBwBtn').textContent = lowBw ? '🔋 অন' : '🔋 সেভার'; }
+</script>
 </body>
 </html>
