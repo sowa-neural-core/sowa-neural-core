@@ -2,3 +2,4 @@
 __pycache__/
 .pytest_cache/
 artifacts/
+sowa_v3_ledger.db
