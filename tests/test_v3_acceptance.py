@@ -54,3 +54,15 @@ def test_iphone_control_room_ui_served():
     r = client.get("/iphone/")
     assert r.status_code == 200
     assert "SOWA NEURAL MATRIX V3.0" in r.text
+
+
+def test_laptop_3d_theatre_and_device_routing():
+    r = client.get("/laptop/")
+    assert r.status_code == 200
+    assert "3D Operations Theatre" in r.text
+
+    mob = client.get("/", headers={"User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)"}, follow_redirects=False)
+    assert mob.headers["location"] == "/iphone/"
+
+    desk = client.get("/", headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64)"}, follow_redirects=False)
+    assert desk.headers["location"] == "/laptop/"

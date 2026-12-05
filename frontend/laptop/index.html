@@ -1,10 +1,682 @@
 <!DOCTYPE html>
 <html lang="bn">
-<head><meta charset="UTF-8"><title>SOWA V3.0 • 3D Operations Theatre</title></head>
-<body style="background:#050811;color:#00f0ff;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;">
-  <div style="text-align:center;">
-    <h2>SOWA NEURAL MATRIX V3.0 • 3D Operations Theatre</h2>
-    <p style="color:#8ea2c6;">অংশ ৩-এ এই ৮-জোন 3D থিয়েটার যুক্ত করা হবে। এখন <a href="/iphone/" style="color:#00e676;">iPhone 2.5D Control Room</a> চালু আছে।</p>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SOWA NEURAL MATRIX V3.0 • 3D Operations Theatre</title>
+  <style>
+    :root {
+      --bg: #04070f;
+      --panel: rgba(11, 18, 34, 0.84);
+      --border: rgba(0, 240, 255, 0.22);
+      --cyan: #00f0ff;
+      --purple: #9d4edd;
+      --green: #00e676;
+      --amber: #ffab00;
+      --red: #ff3d71;
+      --text: #eef4ff;
+      --muted: #8ea2c6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 20% 10%, #0d1d3a 0%, var(--bg) 65%);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    header {
+      height: 56px;
+      padding: 0 20px;
+      background: rgba(4, 7, 15, 0.92);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .logo { font-weight: 800; font-size: 16px; color: var(--cyan); letter-spacing: 0.8px; }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(0, 240, 255, 0.1);
+      color: var(--cyan);
+    }
+    .badge.ok { border-color: var(--green); color: var(--green); background: rgba(0, 230, 118, 0.12); }
+
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 240px 1fr 340px;
+      gap: 12px;
+      padding: 12px;
+      overflow: hidden;
+    }
+    .col {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      backdrop-filter: blur(16px);
+    }
+    .col-head {
+      padding: 12px 14px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: var(--cyan);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .scroll { flex: 1; overflow-y: auto; padding: 12px; }
+
+    /* Navigation Zones */
+    .zone-btn {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 6px;
+      transition: 0.2s;
+    }
+    .zone-btn:hover { background: rgba(255, 255, 255, 0.05); color: var(--text); }
+    .zone-btn.active {
+      background: rgba(0, 240, 255, 0.14);
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    /* 3D Neural Stage */
+    .stage-wrap {
+      position: relative;
+      height: 195px;
+      border-bottom: 1px solid var(--border);
+      background: radial-gradient(circle at center, rgba(0, 240, 255, 0.12), transparent 72%);
+      flex-shrink: 0;
+    }
+    #neuralCanvas { width: 100%; height: 100%; display: block; }
+    .stage-overlay {
+      position: absolute;
+      bottom: 10px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .zone-panel { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+    .zone-panel.active { display: flex; }
+
+    /* Chat & Terminal */
+    .chat-feed { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .msg {
+      padding: 11px 14px;
+      border-radius: 14px;
+      font-size: 13.5px;
+      line-height: 1.55;
+      max-width: 85%;
+    }
+    .msg.user { align-self: flex-end; background: linear-gradient(135deg, #0077b6, #00b4d8); color: #fff; }
+    .msg.ai { align-self: flex-start; background: rgba(16, 26, 48, 0.95); border: 1px solid var(--border); }
+    .tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(0, 240, 255, 0.14);
+      color: var(--cyan);
+      margin-bottom: 4px;
+    }
+    .input-bar {
+      padding: 10px 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+    }
+    input, textarea, select {
+      width: 100%;
+      background: rgba(4, 8, 18, 0.92);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 13px;
+      outline: none;
+    }
+    .btn {
+      background: linear-gradient(135deg, var(--cyan), #0096c7);
+      color: #03101f;
+      font-weight: 800;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 12.5px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn.sec { background: rgba(255, 255, 255, 0.08); color: var(--text); border: 1px solid var(--border); }
+    .btn.red { background: rgba(255, 61, 113, 0.2); color: var(--red); border: 1px solid var(--red); }
+
+    .card {
+      background: rgba(6, 11, 24, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .card h4 { margin: 0 0 8px; font-size: 13px; color: var(--cyan); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .kpi-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+    .kpi { background: rgba(4, 8, 18, 0.85); border: 1px solid var(--border); border-radius: 12px; padding: 10px; text-align: center; }
+    .kpi b { font-size: 16px; color: var(--cyan); display: block; }
+    .kpi span { font-size: 11px; color: var(--muted); }
+    pre.code-view {
+      background: #02040a;
+      color: #72efdd;
+      padding: 10px;
+      border-radius: 10px;
+      font-size: 12px;
+      overflow-x: auto;
+      max-height: 220px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div style="display:flex;align-items:center;gap:12px;">
+      <span class="logo">SOWA NEURAL MATRIX V3.0</span>
+      <span style="font-size:12px;color:var(--muted);">8-Zone 3D Operations Theatre • Dell Latitude 5400 (Zorin OS)</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <a href="/iphone/" class="badge" style="text-decoration:none;">📱 iPhone 2.5D ভিউ</a>
+      <span id="sysStatus" class="badge">সংযোগ যাচাই হচ্ছে...</span>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- LEFT COLUMN: 8 OPERATIONAL ZONES -->
+    <div class="col">
+      <div class="col-head"><span>৮টি অপারেশনাল জোন</span></div>
+      <div class="scroll">
+        <button class="zone-btn active" onclick="openZone('z1', this)">১. কমান্ড ও মাল্টি-LLM ব্রেইন</button>
+        <button class="zone-btn" onclick="openZone('z2', this)">২. ১৫ মডিউল ডিজিটাল টুইন</button>
+        <button class="zone-btn" onclick="openZone('z3', this)">৩. সাইবার ডিফেন্স ও ফরেনসিক</button>
+        <button class="zone-btn" onclick="openZone('z4', this)">৪. বাইক গার্ড সেন্টিনেল</button>
+        <button class="zone-btn" onclick="openZone('z5', this)">৫. ফাইল ও বিজনেস স্টুডিও</button>
+        <button class="zone-btn" onclick="openZone('z6', this)">৬. হিউম্যান অ্যাপ্রুভাল গেট</button>
+        <button class="zone-btn" onclick="openZone('z7', this)">৭. মেমোরি ও সোর্স লেজার</button>
+        <button class="zone-btn" onclick="openZone('z8', this)">৮. সিকিউরিটি ভল্ট ও ব্যাকআপ</button>
+
+        <div class="card" style="margin-top:14px;">
+          <h4>সক্রিয় এজেন্ট মোড</h4>
+          <select id="agentMode">
+            <option value="commander">Master Commander (Auto-Route)</option>
+            <option value="cyber">Cyber & Forensics Analyst</option>
+            <option value="bike">Bike Guard Sentinel</option>
+            <option value="architect">Full-Stack Architect</option>
+            <option value="business">Business & Ads Strategist</option>
+            <option value="creative">Creative Media Director</option>
+            <option value="automation">Automation (n8n)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- CENTER COLUMN: 3D NEURAL THEATRE + ACTIVE ZONE -->
+    <div class="col">
+      <div class="stage-wrap">
+        <canvas id="neuralCanvas"></canvas>
+        <div class="stage-overlay">
+          <span>3D SPATIAL NEURAL CORE • ZERO-FABRICATION ENGINE</span>
+          <span id="activeAgentHud">AGENT: COMMANDER</span>
+        </div>
+      </div>
+
+      <!-- ZONE 1: COMMAND CONSOLE -->
+      <div id="z1" class="zone-panel active">
+        <div class="chat-feed" id="chatFeed">
+          <div class="msg ai">
+            <span class="tag">VERIFIED • V3.0 THEATRE</span><br/>
+            স্বাগতম রিসাল! তোমার ল্যাপটপ ৩ডি অপারেশনস থিয়েটার সম্পূর্ণ সচল। যেকোনো নির্দেশ দাও—সিস্টেমটি প্রমাণ-নির্ভর বিশ্লেষণ ও কোড তৈরি করবে।
+          </div>
+        </div>
+        <div class="input-bar">
+          <input id="cmdBox" type="text" placeholder="বাংলায় কমান্ড লেখো (যেমন: আমার সিস্টেমের বর্তমান অবস্থা দেখাও)..." />
+          <button class="btn" onclick="sendCmd()">কমান্ড পাঠাও</button>
+        </div>
+      </div>
+
+      <!-- ZONE 2: 15 MODULES -->
+      <div id="z2" class="zone-panel">
+        <div class="scroll">
+          <div class="kpi-strip">
+            <div class="kpi"><b id="kMod">15/15</b><span>সক্রিয় মডিউল</span></div>
+            <div class="kpi"><b id="kMem">0</b><span>মেমোরি রেকর্ড</span></div>
+            <div class="kpi"><b id="kTsk">0</b><span>টাস্ক লেজার</span></div>
+            <div class="kpi"><b id="kApr">0</b><span>অপেক্ষমাণ অনুমোদন</span></div>
+          </div>
+          <div id="modTable">লোড হচ্ছে...</div>
+        </div>
+      </div>
+
+      <!-- ZONE 3: CYBER & FORENSICS -->
+      <div id="z3" class="zone-panel">
+        <div class="scroll">
+          <div class="grid-2">
+            <div class="card">
+              <h4>অনুমোদিত অ্যাসেট নিবন্ধন (OWASP/NIST)</h4>
+              <input id="astName" placeholder="অ্যাসেট নাম (যেমন: Kanya Kothon Page)" style="margin-bottom:6px;" />
+              <input id="astScope" placeholder="ডোমেইন বা স্কোপ" style="margin-bottom:6px;" />
+              <label style="font-size:12px;display:flex;gap:6px;align-items:center;margin-bottom:8px;">
+                <input type="checkbox" id="astAuth" style="width:auto;" /> আমি নিশ্চিত করছি এটি আমার নিজস্ব/অনুমোদিত অ্যাসেট
+              </label>
+              <button class="btn" onclick="addAsset()">অ্যাসেট যুক্ত করো</button>
+            </div>
+            <div class="card">
+              <h4>SHA-256 ডিজিটাল ফরেনসিক প্রমাণ</h4>
+              <textarea id="forensicRaw" rows="3" placeholder="সন্দেহজনক লগ, হেডার বা ফিশিং লিংক পেস্ট করো..."></textarea>
+              <button class="btn" style="margin-top:6px;" onclick="saveForensic()">SHA-256 হ্যাশ সংরক্ষণ</button>
+            </div>
+          </div>
+          <div class="card">
+            <h4>BGD e-GOV CIRT রিপোর্ট ড্রাফট (অনুমোদন গেটসহ)</h4>
+            <input id="cirtTitle" placeholder="ঘটনার শিরোনাম" style="margin-bottom:6px;" />
+            <input id="cirtFact" placeholder="পর্যবেক্ষিত প্রমাণ (Observed Fact)" style="margin-bottom:6px;" />
+            <button class="btn sec" onclick="draftCirt()">CIRT রিপোর্ট প্রস্তুত করো</button>
+            <pre id="cirtOut" class="code-view" style="display:none;margin-top:8px;"></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- ZONE 4: BIKE GUARD -->
+      <div id="z4" class="zone-panel">
+        <div class="scroll">
+          <div class="card">
+            <h4>হোম জিওফেন্স সেটআপ (Elenga Parking)</h4>
+            <div class="grid-2">
+              <input id="gfLat" placeholder="Latitude (যেমন: 24.3385)" />
+              <input id="gfLng" placeholder="Longitude (যেমন: 89.9210)" />
+            </div>
+            <button class="btn" style="margin-top:8px;" onclick="saveGeofence()">জিওফেন্স সংরক্ষণ করো</button>
+          </div>
+          <div class="card">
+            <h4>সর্বশেষ বাইক টেলিমেট্রি (MiLi MiTag Duo / Find My)</h4>
+            <div id="bikeInfo" style="font-size:13px;color:var(--muted);">তথ্য লোড হচ্ছে...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ZONE 5: FILE & BUSINESS STUDIO -->
+      <div id="z5" class="zone-panel">
+        <div class="scroll">
+          <div class="card">
+            <h4>ভেরিফায়েড ফাইল জেনারেটর (SHA-256 চেকসামসহ)</h4>
+            <input id="fName" placeholder="ফাইলের নাম (যেমন: audit_report.txt)" style="margin-bottom:6px;" />
+            <textarea id="fBody" rows="4" placeholder="ফাইলের বিষয়বস্তু লেখো..."></textarea>
+            <button class="btn" style="margin-top:6px;" onclick="buildVerifiedFile()">ফাইল তৈরি ও যাচাই করো</button>
+            <div id="fStatus" style="font-size:12px;color:var(--green);margin-top:6px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ZONE 6: APPROVAL GATE -->
+      <div id="z6" class="zone-panel">
+        <div class="scroll" id="aprList">অপেক্ষমাণ অনুমোদন লোড হচ্ছে...</div>
+      </div>
+
+      <!-- ZONE 7: MEMORY LEDGER -->
+      <div id="z7" class="zone-panel">
+        <div class="scroll">
+          <div style="display:flex;gap:8px;margin-bottom:10px;">
+            <input id="memNew" placeholder="নতুন যাচাইকৃত তথ্য মেমোরিতে যোগ করো..." />
+            <button class="btn" onclick="addMemory()">সংরক্ষণ</button>
+          </div>
+          <div id="memList">লোড হচ্ছে...</div>
+        </div>
+      </div>
+
+      <!-- ZONE 8: VAULT & RECOVERY -->
+      <div id="z8" class="zone-panel">
+        <div class="scroll">
+          <div class="card">
+            <h4>সিকিউরিটি ভল্ট (API Keys ও Master PIN)</h4>
+            <input id="vPin" type="password" placeholder="নতুন Master PIN (৪+ সংখ্যা)" style="margin-bottom:6px;" />
+            <input id="vGem" type="password" placeholder="Google Gemini API Key" style="margin-bottom:6px;" />
+            <input id="vOai" type="password" placeholder="OpenAI API Key (ঐচ্ছিক)" style="margin-bottom:6px;" />
+            <input id="vCld" type="password" placeholder="Anthropic Claude Key (ঐচ্ছিক)" style="margin-bottom:6px;" />
+            <input id="vElv" type="password" placeholder="ElevenLabs Keys (কমা দিয়ে)" style="margin-bottom:8px;" />
+            <div style="display:flex;gap:8px;">
+              <button class="btn" onclick="saveKeys()">ভল্টে সংরক্ষণ করো</button>
+              <button class="btn sec" onclick="exportBackup()">ডিজাস্টার রিকভারি ব্যাকআপ</button>
+            </div>
+            <div id="vMsg" style="font-size:12px;color:var(--green);margin-top:8px;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN: LIVE EXECUTION PLAN & ARTIFACT INSPECTOR -->
+    <div class="col">
+      <div class="col-head"><span>লাইভ প্ল্যান ও কোড ইন্সপেক্টর</span></div>
+      <div class="scroll">
+        <div class="card">
+          <h4>এজেন্ট এক্সিকিউশন প্ল্যান</h4>
+          <div id="planBox" style="font-size:12.5px;color:var(--muted);">কমান্ড দিলে ধাপগুলো এখানে দেখাবে।</div>
+        </div>
+        <div class="card">
+          <h4>জেনারেটেড কোড / আর্টিফ্যাক্ট</h4>
+          <pre id="codeInspector" class="code-view">// এখনো কোনো কোড তৈরি হয়নি</pre>
+        </div>
+      </div>
+    </div>
   </div>
+
+  <script>
+    // 3D Neural Particle Sphere on Canvas
+    const canvas = document.getElementById('neuralCanvas');
+    const ctx = canvas.getContext('2d');
+    let nodes = Array.from({ length: 42 }, (_, i) => ({
+      a: (i / 42) * Math.PI * 2,
+      b: Math.acos(2 * ((i * 0.6180339) % 1) - 1),
+      r: 68
+    }));
+    let rot = 0;
+
+    function render3D() {
+      canvas.width = canvas.offsetWidth;
+      canvas.height = canvas.offsetHeight;
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      rot += 0.012;
+
+      const pts = nodes.map(n => {
+        const x0 = n.r * Math.sin(n.b) * Math.cos(n.a + rot);
+        const y0 = n.r * Math.cos(n.b);
+        const z0 = n.r * Math.sin(n.b) * Math.sin(n.a + rot);
+        const scale = 220 / (220 + z0);
+        return { x: cx + x0 * scale, y: cy + y0 * scale, z: z0, s: scale };
+      });
+
+      ctx.strokeStyle = 'rgba(0, 240, 255, 0.16)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < pts.length; i++) {
+        for (let j = i + 1; j < pts.length; j++) {
+          const dx = pts[i].x - pts[j].x;
+          const dy = pts[i].y - pts[j].y;
+          if (dx * dx + dy * dy < 2200) {
+            ctx.beginPath();
+            ctx.moveTo(pts[i].x, pts[i].y);
+            ctx.lineTo(pts[j].x, pts[j].y);
+            ctx.stroke();
+          }
+        }
+      }
+
+      pts.forEach(p => {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 2.6 * p.s, 0, Math.PI * 2);
+        ctx.fillStyle = p.z < 0 ? '#00f0ff' : '#9d4edd';
+        ctx.fill();
+      });
+      requestAnimationFrame(render3D);
+    }
+    render3D();
+
+    let historyLog = [];
+    function headers() {
+      const h = { 'Content-Type': 'application/json' };
+      const p = localStorage.getItem('sowa_v3_pin') || '';
+      if (p) h['X-SOWA-PIN'] = p;
+      return h;
+    }
+
+    function openZone(id, btn) {
+      document.querySelectorAll('.zone-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      document.querySelectorAll('.zone-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (id === 'z2') loadTwin();
+      if (id === 'z4') loadBike();
+      if (id === 'z6') loadApprovals();
+      if (id === 'z7') loadMemories();
+    }
+
+    document.getElementById('agentMode').addEventListener('change', (e) => {
+      document.getElementById('activeAgentHud').textContent = 'AGENT: ' + e.target.value.toUpperCase();
+    });
+
+    async function sendCmd() {
+      const box = document.getElementById('cmdBox');
+      const text = box.value.trim();
+      if (!text) return;
+      box.value = '';
+      const feed = document.getElementById('chatFeed');
+      feed.innerHTML += `<div class="msg user">${text}</div>`;
+      historyLog.push({ role: 'user', text });
+
+      const res = await fetch('/api/command', {
+        method: 'POST',
+        headers: headers(),
+        body: JSON.stringify({
+          text,
+          mode: document.getElementById('agentMode').value,
+          history: historyLog.slice(-8),
+          context_data: { device: 'Dell Latitude 5400', os: 'Zorin OS 18.1' }
+        })
+      });
+      const d = await res.json();
+      feed.innerHTML += `<div class="msg ai"><span class="tag">${d.verification_state} • ${d.engine}</span><br/>${(d.reply || '').replace(/\n/g, '<br/>')}</div>`;
+      feed.scrollTop = feed.scrollHeight;
+      historyLog.push({ role: 'assistant', text: d.reply || '' });
+
+      if (d.plan) {
+        document.getElementById('planBox').innerHTML = d.plan.map(s => `<div>• ${s}</div>`).join('');
+      }
+      if (d.code) {
+        document.getElementById('codeInspector').textContent = d.code;
+      }
+      loadTwin();
+    }
+
+    document.getElementById('cmdBox').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendCmd(); });
+
+    async function loadTwin() {
+      try {
+        const res = await fetch('/api/ops/digital-twin', { headers: headers() });
+        const d = await res.json();
+        const st = document.getElementById('sysStatus');
+        st.textContent = 'VERIFIED • ONLINE';
+        st.className = 'badge ok';
+
+        document.getElementById('kMod').textContent = `${d.metrics.active_modules}/${d.metrics.total_modules}`;
+        document.getElementById('kMem').textContent = d.metrics.memory_records;
+        document.getElementById('kTsk').textContent = d.metrics.task_ledger_entries;
+        document.getElementById('kApr').textContent = d.metrics.pending_approvals;
+
+        document.getElementById('modTable').innerHTML = d.modules.map(m => `
+          <div class="card" style="display:flex;justify-content:space-between;align-items:center;">
+            <div><b>[${m.code_letter}] ${m.name}</b> <span style="font-size:11px;color:var(--muted);">(${m.health_status})</span></div>
+            <button class="btn ${m.enabled ? '' : 'sec'}" onclick="toggleMod('${m.module_id}', ${!m.enabled})">${m.enabled ? 'ON' : 'OFF'}</button>
+          </div>
+        `).join('');
+      } catch (_) {}
+    }
+
+    async function toggleMod(id, enabled) {
+      await fetch(`/api/ops/modules/${id}/toggle?enabled=${enabled}`, { method: 'POST', headers: headers() });
+      loadTwin();
+    }
+
+    async function addAsset() {
+      const res = await fetch('/api/cyber/assets', {
+        method: 'POST',
+        headers: headers(),
+        body: JSON.stringify({
+          name: document.getElementById('astName').value,
+          asset_type: 'web_or_device',
+          scope: document.getElementById('astScope').value,
+          authorized_confirmed: document.getElementById('astAuth').checked
+        })
+      });
+      const d = await res.json();
+      alert(res.ok ? 'অ্যাসেট নিবন্ধিত হয়েছে: ' + d.asset_id : d.detail);
+    }
+
+    async function saveForensic() {
+      const res = await fetch('/api/cyber/forensics/evidence', {
+        method: 'POST',
+        headers: headers(),
+        body: JSON.stringify({
+          asset_id: 'laptop_theatre',
+          source: 'Manual Intake',
+          raw_content: document.getElementById('forensicRaw').value
+        })
+      });
+      const d = await res.json();
+      alert('SHA-256 প্রমাণ সংরক্ষিত: ' + d.data.sha256_hash);
+    }
+
+    async function draftCirt() {
+      const res = await fetch('/api/cyber/bangladesh-cirt/prepare-report', {
+        method: 'POST',
+        headers: headers(),
+        body: JSON.stringify({
+          incident_title: document.getElementById('cirtTitle').value || 'Security Incident',
+          affected_asset: 'Authorized Asset',
+          observed_facts: [document.getElementById('cirtFact').value || 'Suspicious activity observed'],
+          analyst_inference: ['Requires human review'],
+          unknown_items: ['Attribution pending'],
+          evidence_ids: []
+        })
+      });
+      const d = await res.json();
+      const out = document.getElementById('cirtOut');
+      out.style.display = 'block';
+      out.textContent = d.report_bn;
+    }
+
+    async function saveGeofence() {
+      await fetch('/api/bike/geofence', {
+        method: 'POST',
+        headers: headers(),
+        body: JSON.stringify({
+          center_lat: parseFloat(document.getElementById('gfLat').value),
+          center_lng: parseFloat(document.getElementById('gfLng').value)
+        })
+      });
+      alert('হোম জিওফেন্স সেভ হয়েছে!');
+    }
+
+    async function loadBike() {
+      const res = await fetch('/api/bike/status', { headers: headers() });
+      const d = await res.json();
+      document.getElementById('bikeInfo').innerHTML = d.verification_state === 'VERIFIED'
+        ? `অবস্থা: <b>${d.freshness}</b> | Lat: ${d.latest.lat}, Lng: ${d.latest.lng} | ${d.latest.details}`
+        : d.limitation_note;
+    }
+
+    async function buildVerifiedFile() {
+      const res = await fetch('/api/studio/files/generate', {
+        method: 'POST',
+        headers: headers(),
+        body: JSON.stringify({
+          filename: document.getElementById('fName').value || 'sowa_doc.txt',
+          content: document.getElementById('fBody').value
+        })
+      });
+      const d = await res.json();
+      document.getElementById('fStatus').textContent = `✅ VERIFIED • SHA-256: ${d.verification.sha256}`;
+    }
+
+    async function loadApprovals() {
+      const res = await fetch('/api/approvals', { headers: headers() });
+      const d = await res.json();
+      document.getElementById('aprList').innerHTML = (d.approvals || []).map(a => `
+        <div class="card">
+          <b>${a.action_summary}</b> (${a.decision})
+          ${a.decision === 'PENDING_APPROVAL' ? `
+            <div style="margin-top:8px;display:flex;gap:8px;">
+              <button class="btn" onclick="decideApr('${a.approval_id}', true)">অনুমোদন</button>
+              <button class="btn red" onclick="decideApr('${a.approval_id}', false)">বাতিল</button>
+            </div>` : ''}
+        </div>
+      `).join('') || 'কোনো অপেক্ষমাণ অনুমোদন নেই।';
+    }
+
+    async function decideApr(id, approved) {
+      await fetch(`/api/approvals/${id}/decide`, {
+        method: 'POST',
+        headers: headers(),
+        body: JSON.stringify({ approved })
+      });
+      loadApprovals();
+    }
+
+    async function loadMemories() {
+      const res = await fetch('/api/memory', { headers: headers() });
+      const d = await res.json();
+      document.getElementById('memList').innerHTML = (d.items || []).map(m => `
+        <div class="card"><b>[${m.type}]</b> ${m.content}<br/><span style="font-size:11px;color:var(--muted);">Source: ${m.source}</span></div>
+      `).join('');
+    }
+
+    async function addMemory() {
+      const val = document.getElementById('memNew').value.trim();
+      if (!val) return;
+      await fetch('/api/memory', {
+        method: 'POST',
+        headers: headers(),
+        body: JSON.stringify({ content: val, source: 'laptop_theatre' })
+      });
+      document.getElementById('memNew').value = '';
+      loadMemories();
+    }
+
+    async function saveKeys() {
+      const pin = document.getElementById('vPin').value.trim();
+      if (pin) localStorage.setItem('sowa_v3_pin', pin);
+      const body = {};
+      if (document.getElementById('vGem').value.trim()) body.gemini_key = document.getElementById('vGem').value.trim();
+      if (document.getElementById('vOai').value.trim()) body.openai_key = document.getElementById('vOai').value.trim();
+      if (document.getElementById('vCld').value.trim()) body.claude_key = document.getElementById('vCld').value.trim();
+      if (document.getElementById('vElv').value.trim()) body.eleven_keys = document.getElementById('vElv').value.trim();
+      if (pin) body.new_pin = pin;
+
+      const res = await fetch('/api/vault/save', { method: 'POST', headers: headers(), body: JSON.stringify(body) });
+      document.getElementById('vMsg').textContent = res.ok ? '✅ ভল্টে সফলভাবে সংরক্ষিত হয়েছে!' : '❌ সংরক্ষণ ব্যর্থ';
+    }
+
+    async function exportBackup() {
+      const res = await fetch('/api/ops/backup/export', { headers: headers() });
+      const d = await res.json();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }));
+      a.download = `sowa_v3_full_backup.json`;
+      a.click();
+    }
+
+    loadTwin();
+  </script>
 </body>
 </html>

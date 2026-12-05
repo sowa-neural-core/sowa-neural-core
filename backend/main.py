@@ -190,4 +190,4 @@ def root_device_router(request: Request):
     ua = (request.headers.get("user-agent") or "").lower()
     if any(k in ua for k in ("iphone", "ipad", "android", "mobile")):
         return RedirectResponse(url="/iphone/")
-    return RedirectResponse(url="/iphone/")
+    return RedirectResponse(url="/laptop/")
