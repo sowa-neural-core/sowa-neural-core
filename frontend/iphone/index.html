@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>SOWA V3.0 • iPhone Control Room</title>
+  <link rel="manifest" href="./manifest.json" />
+  <style>
+    :root {
+      --bg: #050811;
+      --card: rgba(14, 22, 40, 0.78);
+      --border: rgba(0, 240, 255, 0.22);
+      --cyan: #00f0ff;
+      --purple: #9d4edd;
+      --green: #00e676;
+      --amber: #ffab00;
+      --red: #ff3d71;
+      --text: #eef4ff;
+      --muted: #8ea2c6;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 50% 0%, #0d1b38 0%, var(--bg) 68%);
+      color: var(--text);
+      min-height: 100vh;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: calc(82px + env(safe-area-inset-bottom));
+      overflow-x: hidden;
+    }
+    .hud-top {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(18px);
+      background: rgba(5, 8, 17, 0.82);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .brand { font-weight: 800; font-size: 15px; letter-spacing: 0.6px; color: var(--cyan); }
+    .sub-brand { font-size: 11px; color: var(--muted); }
+    .pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(0, 240, 255, 0.1);
+      color: var(--cyan);
+    }
+    .pill.offline { background: rgba(255, 171, 0, 0.15); color: var(--amber); border-color: var(--amber); }
+    .pill.verified { background: rgba(0, 230, 118, 0.14); color: var(--green); border-color: var(--green); }
+
+    /* 2.5D Neural Core Stage */
+    .stage-25d {
+      perspective: 900px;
+      padding: 14px 16px 6px;
+    }
+    .holo-deck {
+      background: linear-gradient(145deg, rgba(16, 28, 54, 0.88), rgba(9, 14, 28, 0.92));
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 14px;
+      transform: rotateX(4deg);
+      box-shadow: 0 18px 38px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: transform 0.25s ease;
+    }
+    .holo-deck:active { transform: rotateX(0deg) scale(0.99); }
+    .orb-row { display: flex; align-items: center; gap: 14px; }
+    .neural-orb {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffffff, var(--cyan) 35%, var(--purple) 85%);
+      box-shadow: 0 0 24px rgba(0, 240, 255, 0.55);
+      animation: pulseOrb 3s infinite ease-in-out;
+      flex-shrink: 0;
+    }
+    @keyframes pulseOrb {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 20px rgba(0, 240, 255, 0.45); }
+      50% { transform: scale(1.07); box-shadow: 0 0 32px rgba(157, 78, 221, 0.75); }
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .kpi {
+      background: rgba(5, 10, 22, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 12px;
+      padding: 8px 6px;
+      text-align: center;
+    }
+    .kpi b { display: block; font-size: 14px; color: var(--cyan); }
+    .kpi span { font-size: 10px; color: var(--muted); }
+
+    .section { display: none; padding: 10px 16px; }
+    .section.active { display: block; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+      margin-bottom: 12px;
+      backdrop-filter: blur(12px);
+    }
+    .card h3 { margin: 0 0 8px; font-size: 14px; color: var(--cyan); }
+
+    .agent-chips {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      scrollbar-width: none;
+    }
+    .chip {
+      white-space: nowrap;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .chip.active {
+      background: rgba(0, 240, 255, 0.16);
+      border-color: var(--cyan);
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    .chat-box {
+      max-height: 44vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .msg {
+      padding: 11px 13px;
+      border-radius: 16px;
+      font-size: 14px;
+      line-height: 1.5;
+      max-width: 90%;
+      word-wrap: break-word;
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, #0077b6, #00b4d8);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .msg.ai {
+      align-self: flex-start;
+      background: rgba(18, 28, 52, 0.95);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+    .meta-tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      margin-bottom: 5px;
+      background: rgba(0, 240, 255, 0.12);
+      color: var(--cyan);
+    }
+    .composer {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    input, textarea, select {
+      width: 100%;
+      background: rgba(4, 8, 18, 0.9);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 11px 12px;
+      font-size: 14px;
+      outline: none;
+    }
+    .btn {
+      background: linear-gradient(135deg, var(--cyan), #0096c7);
+      color: #03101f;
+      font-weight: 800;
+      border: none;
+      border-radius: 14px;
+      padding: 11px 14px;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn.secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn.danger { background: rgba(255, 61, 113, 0.2); color: var(--red); border: 1px solid var(--red); }
+
+    .mod-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .mod-row:last-child { border-bottom: none; }
+
+    .dock {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      background: rgba(5, 8, 17, 0.94);
+      backdrop-filter: blur(20px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+    }
+    .dock button {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+    }
+    .dock button.active { color: var(--cyan); }
+    .dock button span.ico { font-size: 18px; }
+    pre.code-out {
+      background: #02040a;
+      padding: 10px;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-size: 12px;
+      color: #72efdd;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="hud-top">
+    <div>
+      <div class="brand">SOWA NEURAL MATRIX V3.0</div>
+      <div class="sub-brand">iPhone 15 • 2.5D Touch Control Room</div>
+    </div>
+    <span id="netBadge" class="pill">যাচাই হচ্ছে...</span>
+  </div>
+
+  <div class="stage-25d">
+    <div class="holo-deck">
+      <div class="orb-row">
+        <div class="neural-orb"></div>
+        <div>
+          <div style="font-weight:700;font-size:14px;">স্বাগতম, খন্দকার রিসাল আহমেদ</div>
+          <div id="agentLabel" style="font-size:12px;color:var(--muted);margin-top:2px;">সক্রিয় এজেন্ট: Master Commander</div>
+        </div>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi"><b id="kpiMods">15/15</b><span>মডিউল</span></div>
+        <div class="kpi"><b id="kpiMems">0</b><span>মেমোরি</span></div>
+        <div class="kpi"><b id="kpiBike">UNAVAIL</b><span>বাইক গার্ড</span></div>
+        <div class="kpi"><b id="kpiApr">0</b><span>অনুমোদন</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 1: COMMAND & VOICE -->
+  <div id="tab-cmd" class="section active">
+    <div class="agent-chips" id="agentChips">
+      <div class="chip active" data-mode="commander">কমান্ডার</div>
+      <div class="chip" data-mode="cyber">সাইবার ও ফরেনসিক</div>
+      <div class="chip" data-mode="bike">বাইক গার্ড</div>
+      <div class="chip" data-mode="architect">কোড ও ওয়েব</div>
+      <div class="chip" data-mode="business">বিজনেস ও অ্যাডস</div>
+      <div class="chip" data-mode="creative">ক্রিয়েটিভ</div>
+      <div class="chip" data-mode="automation">অটোমেশন</div>
+    </div>
+
+    <div class="card">
+      <div class="chat-box" id="chatBox">
+        <div class="msg ai">
+          <span class="meta-tag">VERIFIED • CORE READY</span><br/>
+          হ্যালো রিসাল! তোমার V3.0 কন্ট্রোল রুম প্রস্তুত। কথা বলো বা কমান্ড লেখো—ইন্টারনেট না থাকলেও অফলাইন মেমোরি ও লোকাল ব্রেইন সচল থাকবে।
+        </div>
+      </div>
+      <div class="composer">
+        <button class="btn secondary" id="micBtn" title="ভয়েস">🎙️</button>
+        <input id="cmdInput" type="text" placeholder="বাংলায় কমান্ড লেখো..." />
+        <button class="btn" id="sendBtn">পাঠাও</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: 15 MODULES & SELF-ADMIN -->
+  <div id="tab-mods" class="section">
+    <div class="card">
+      <h3>সিস্টেম সেলফ-অ্যাডমিন ও ব্যাকআপ (ফোন থেকেই নিয়ন্ত্রণ)</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn" onclick="refreshTwin()">🔄 স্ট্যাটাস রিফ্রেশ</button>
+        <button class="btn secondary" onclick="downloadBackup()">💾 ব্যাকআপ ডাউনলোড</button>
+        <button class="btn secondary" onclick="syncOfflineQueue()">☁️ অফলাইন কিউ সিঙ্ক</button>
+      </div>
+      <div id="adminNotice" style="font-size:12px;color:var(--muted);margin-top:8px;"></div>
+    </div>
+    <div class="card">
+      <h3>১৫টি আইসোলেটেড ডোমেইন মডিউল (A – O)</h3>
+      <div id="moduleList">লোড হচ্ছে...</div>
+    </div>
+  </div>
+
+  <!-- TAB 3: SECURITY, APPROVALS & BIKE -->
+  <div id="tab-sec" class="section">
+    <div class="card">
+      <h3>অপেক্ষমাণ অনুমোদন গেট (Human Approval Gate)</h3>
+      <div id="approvalList" style="font-size:13px;color:var(--muted);">কোনো অপেক্ষমাণ অনুমোদন নেই।</div>
+    </div>
+
+    <div class="card">
+      <h3>বাইক গার্ড (MiLi MiTag Duo / Find My ব্রিজ)</h3>
+      <div id="bikeStatusBox" style="font-size:13px;color:var(--muted);margin-bottom:10px;">তথ্য লোড হচ্ছে...</div>
+      <button class="btn secondary" onclick="sendManualBikeCheckin()">📍 বর্তমান iPhone GPS চেক-ইন পাঠাও</button>
+    </div>
+
+    <div class="card">
+      <h3>ডিজিটাল ফরেনসিক SHA-256 লকার</h3>
+      <textarea id="evInput" rows="2" placeholder="সন্দেহজনক লগ, লিংক বা মেসেজ এখানে পেস্ট করো..."></textarea>
+      <button class="btn" style="margin-top:8px;width:100%;" onclick="preserveEvidence()">🔒 SHA-256 প্রমাণ সংরক্ষণ করো</button>
+      <div id="evResult" style="font-size:12px;color:var(--green);margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <!-- TAB 4: VAULT & SETTINGS -->
+  <div id="tab-vault" class="section">
+    <div class="card">
+      <h3>সার্ভার ও সিকিউরিটি ভল্ট (Encrypted Secrets)</h3>
+      <label style="font-size:12px;color:var(--muted);">ব্যাকএন্ড সার্ভার URL (ফাঁকা রাখলে বর্তমান সার্ভার ব্যবহার হবে)</label>
+      <input id="apiBaseInput" type="url" placeholder="https://your-app.onrender.com" style="margin:4px 0 10px;" />
+
+      <label style="font-size:12px;color:var(--muted);">Master Security PIN (ঐচ্ছিক)</label>
+      <input id="pinInput" type="password" placeholder="৪+ সংখ্যার পিন" style="margin:4px 0 10px;" />
+
+      <label style="font-size:12px;color:var(--muted);">Google Gemini API Key</label>
+      <input id="geminiInput" type="password" placeholder="AIza... বা AQ...." style="margin:4px 0 10px;" />
+
+      <label style="font-size:12px;color:var(--muted);">OpenAI API Key (ঐচ্ছিক)</label>
+      <input id="openaiInput" type="password" placeholder="sk-..." style="margin:4px 0 10px;" />
+
+      <label style="font-size:12px;color:var(--muted);">Anthropic Claude Key (ঐচ্ছিক)</label>
+      <input id="claudeInput" type="password" placeholder="sk-ant-..." style="margin:4px 0 10px;" />
+
+      <label style="font-size:12px;color:var(--muted);">ElevenLabs Keys (কমা দিয়ে একাধিক)</label>
+      <input id="elevenInput" type="password" placeholder="key1, key2" style="margin:4px 0 12px;" />
+
+      <button class="btn" style="width:100%;" onclick="saveVault()">🔐 ভল্টে সংরক্ষণ করো</button>
+      <div id="vaultMsg" style="font-size:12px;color:var(--green);margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <nav class="dock">
+    <button class="active" onclick="switchTab('cmd', this)"><span class="ico">🧠</span>কমান্ড</button>
+    <button onclick="switchTab('mods', this)"><span class="ico">⚙️</span>মডিউল</button>
+    <button onclick="switchTab('sec', this)"><span class="ico">🛡️</span>সুরক্ষা</button>
+    <button onclick="switchTab('vault', this)"><span class="ico">🔐</span>ভল্ট</button>
+  </nav>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    let currentMode = 'commander';
+    let chatHistory = [];
+    const STORAGE_KEYS = {
+      base: 'sowa_v3_api_base',
+      pin: 'sowa_v3_pin',
+      memCache: 'sowa_v3_offline_mems',
+      queue: 'sowa_v3_offline_queue'
+    };
+
+    function getApiBase() {
+      const saved = (localStorage.getItem(STORAGE_KEYS.base) || '').trim().replace(/\/$/, '');
+      return saved || window.location.origin;
+    }
+
+    function authHeaders() {
+      const h = { 'Content-Type': 'application/json' };
+      const pin = localStorage.getItem(STORAGE_KEYS.pin) || '';
+      if (pin) h['X-SOWA-PIN'] = pin;
+      return h;
+    }
+
+    function switchTab(id, btn) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      document.querySelectorAll('.dock button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (id === 'mods') refreshTwin();
+      if (id === 'sec') { loadApprovals(); loadBikeStatus(); }
+    }
+
+    document.querySelectorAll('#agentChips .chip').forEach(ch => {
+      ch.addEventListener('click', () => {
+        document.querySelectorAll('#agentChips .chip').forEach(c => c.classList.remove('active'));
+        ch.classList.add('active');
+        currentMode = ch.dataset.mode;
+        document.getElementById('agentLabel').textContent = 'সক্রিয় এজেন্ট: ' + ch.textContent;
+      });
+    });
+
+    function appendMessage(role, text, meta = '', code = '') {
+      const box = document.getElementById('chatBox');
+      const div = document.createElement('div');
+      div.className = 'msg ' + role;
+      let html = '';
+      if (meta) html += `<span class="meta-tag">${meta}</span><br/>`;
+      html += text.replace(/\n/g, '<br/>');
+      if (code) {
+        const esc = code.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        html += `<pre class="code-out">${esc}</pre>`;
+      }
+      div.innerHTML = html;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function offlineBrainFallback(query) {
+      const q = query.toLowerCase();
+      const cached = JSON.parse(localStorage.getItem(STORAGE_KEYS.memCache) || '[]');
+      const matches = cached.filter(m => (m.content || '').toLowerCase().includes(q.slice(0, 12)));
+      const queue = JSON.parse(localStorage.getItem(STORAGE_KEYS.queue) || '[]');
+      queue.push({ text: query, mode: currentMode, created_at: new Date().toISOString() });
+      localStorage.setItem(STORAGE_KEYS.queue, JSON.stringify(queue));
+
+      if (matches.length > 0) {
+        const list = matches.slice(0, 4).map(m => `• ${m.content}`).join('\n');
+        return `অফলাইন লোকাল ব্রেইন থেকে সংরক্ষিত তথ্য পাওয়া গেছে (এবং কমান্ডটি সিঙ্ক কিউতে জমা রাখা হয়েছে):\n${list}`;
+      }
+      return `বর্তমানে ইন্টারনেট বা ব্যাকএন্ড সংযোগ নেই (OFFLINE)। তোমার কমান্ডটি অফলাইন কিউতে জমা রাখা হয়েছে—অনলাইন হলেই স্বয়ংক্রিয়ভাবে সম্পন্ন হবে।`;
+    }
+
+    async function speakBangla(text) {
+      try {
+        const res = await fetch(getApiBase() + '/api/tts', {
+          method: 'POST',
+          headers: authHeaders(),
+          body: JSON.stringify({ text })
+        });
+        if (res.ok) {
+          const blob = await res.blob();
+          const audio = new Audio(URL.createObjectURL(blob));
+          audio.play().catch(() => {});
+          return;
+        }
+      } catch (_) {}
+      if ('speechSynthesis' in window) {
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'bn-BD';
+        speechSynthesis.speak(u);
+      }
+    }
+
+    async function sendCommand() {
+      const inp = document.getElementById('cmdInput');
+      const text = inp.value.trim();
+      if (!text) return;
+      inp.value = '';
+      appendMessage('user', text);
+      chatHistory.push({ role: 'user', text });
+
+      try {
+        const res = await fetch(getApiBase() + '/api/command', {
+          method: 'POST',
+          headers: authHeaders(),
+          body: JSON.stringify({
+            text,
+            mode: currentMode,
+            history: chatHistory.slice(-8),
+            context_data: { device: 'iPhone 15', online: navigator.onLine }
+          })
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        const badge = `${data.verification_state || 'PARTIAL'} • ${data.engine || 'core'}`;
+        appendMessage('ai', data.reply || 'উত্তর পাওয়া গেছে।', badge, data.code || '');
+        chatHistory.push({ role: 'assistant', text: data.reply || '' });
+        speakBangla(data.reply || '');
+        refreshTwin();
+      } catch (err) {
+        const fallback = offlineBrainFallback(text);
+        appendMessage('ai', fallback, 'OFFLINE_QUEUE • LOCAL_BRAIN');
+      }
+    }
+
+    document.getElementById('sendBtn').addEventListener('click', sendCommand);
+    document.getElementById('cmdInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') sendCommand();
+    });
+
+    // Bengali Voice Input
+    document.getElementById('micBtn').addEventListener('click', () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        alert('এই ব্রাউজারে সরাসরি ভয়েস রিকগনিশন সাপোর্ট নেই—কিবোর্ডের মাইক্রোফোন ব্যবহার করো।');
+        return;
+      }
+      const rec = new SR();
+      rec.lang = 'bn-BD';
+      rec.onresult = (e) => {
+        document.getElementById('cmdInput').value = e.results[0][0].transcript;
+        sendCommand();
+      };
+      rec.start();
+    });
+
+    async function refreshTwin() {
+      const badge = document.getElementById('netBadge');
+      try {
+        const res = await fetch(getApiBase() + '/api/ops/digital-twin', { headers: authHeaders() });
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        badge.textContent = 'VERIFIED • ONLINE';
+        badge.className = 'pill verified';
+
+        const m = data.metrics;
+        document.getElementById('kpiMods').textContent = `${m.active_modules}/${m.total_modules}`;
+        document.getElementById('kpiMems').textContent = m.memory_records;
+        document.getElementById('kpiApr').textContent = m.pending_approvals;
+
+        const list = document.getElementById('moduleList');
+        list.innerHTML = data.modules.map(mod => `
+          <div class="mod-row">
+            <div>
+              <b style="font-size:13px;">[${mod.code_letter}] ${mod.name}</b>
+              <div style="font-size:11px;color:var(--muted);">v${mod.version} • ${mod.health_status}</div>
+            </div>
+            <button class="btn ${mod.enabled ? '' : 'secondary'}" style="padding:6px 12px;font-size:12px;"
+              onclick="toggleMod('${mod.module_id}', ${mod.enabled ? 'false' : 'true'})">
+              ${mod.enabled ? 'চালু (ON)' : 'বন্ধ (OFF)'}
+            </button>
+          </div>
+        `).join('');
+
+        // Cache memories for offline use
+        const memRes = await fetch(getApiBase() + '/api/memory', { headers: authHeaders() });
+        if (memRes.ok) {
+          const memData = await memRes.json();
+          localStorage.setItem(STORAGE_KEYS.memCache, JSON.stringify(memData.items || []));
+        }
+      } catch (_) {
+        badge.textContent = 'OFFLINE • LOCAL';
+        badge.className = 'pill offline';
+      }
+    }
+
+    async function toggleMod(moduleId, enabled) {
+      await fetch(`${getApiBase()}/api/ops/modules/${moduleId}/toggle?enabled=${enabled}`, {
+        method: 'POST',
+        headers: authHeaders()
+      });
+      refreshTwin();
+    }
+
+    async function downloadBackup() {
+      const res = await fetch(getApiBase() + '/api/ops/backup/export', { headers: authHeaders() });
+      const data = await res.json();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `sowa_v3_backup_${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      document.getElementById('adminNotice').textContent = `ব্যাকআপ ডাউনলোড হয়েছে (SHA-256: ${data.sha256_checksum.slice(0,16)}...)`;
+    }
+
+    async function syncOfflineQueue() {
+      const q = JSON.parse(localStorage.getItem(STORAGE_KEYS.queue) || '[]');
+      if (!q.length) {
+        document.getElementById('adminNotice').textContent = 'সিঙ্ক করার মতো কোনো অফলাইন কমান্ড নেই।';
+        return;
+      }
+      for (const item of q) {
+        await fetch(getApiBase() + '/api/command', {
+          method: 'POST',
+          headers: authHeaders(),
+          body: JSON.stringify({ text: item.text, mode: item.mode })
+        });
+      }
+      localStorage.setItem(STORAGE_KEYS.queue, '[]');
+      document.getElementById('adminNotice').textContent = `${q.length}টি অফলাইন কমান্ড সফলভাবে সিঙ্ক হয়েছে!`;
+      refreshTwin();
+    }
+
+    async function loadApprovals() {
+      const res = await fetch(getApiBase() + '/api/approvals', { headers: authHeaders() });
+      const data = await res.json();
+      const box = document.getElementById('approvalList');
+      if (!data.approvals || !data.approvals.length) {
+        box.textContent = 'কোনো অপেক্ষমাণ অনুমোদন নেই।';
+        return;
+      }
+      box.innerHTML = data.approvals.map(a => `
+        <div style="padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.08);">
+          <b>${a.action_summary}</b><br/>
+          <span style="font-size:11px;color:var(--amber);">অবস্থা: ${a.decision} | ঝুঁকি: ${a.risk_level}</span>
+          ${a.decision === 'PENDING_APPROVAL' ? `
+            <div style="display:flex;gap:8px;margin-top:6px;">
+              <button class="btn" style="padding:6px 10px;" onclick="decideApr('${a.approval_id}', true)">✅ অনুমোদন</button>
+              <button class="btn danger" style="padding:6px 10px;" onclick="decideApr('${a.approval_id}', false)">❌ বাতিল</button>
+            </div>` : ''}
+        </div>
+      `).join('');
+    }
+
+    async function decideApr(id, approved) {
+      await fetch(`${getApiBase()}/api/approvals/${id}/decide`, {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ approved })
+      });
+      loadApprovals();
+      refreshTwin();
+    }
+
+    async function loadBikeStatus() {
+      try {
+        const res = await fetch(getApiBase() + '/api/bike/status', { headers: authHeaders() });
+        const d = await res.json();
+        document.getElementById('kpiBike').textContent = d.verification_state === 'VERIFIED' ? d.freshness : 'UNAVAIL';
+        const box = document.getElementById('bikeStatusBox');
+        if (d.verification_state !== 'VERIFIED' || !d.latest) {
+          box.textContent = d.limitation_note || 'কোনো বাস্তব চেক-ইন পাওয়া যায়নি।';
+        } else {
+          box.innerHTML = `অবস্থা: <b style="color:var(--green);">${d.freshness}</b><br/>
+            অক্ষাংশ/দ্রাঘিমাংশ: ${d.latest.lat}, ${d.latest.lng}<br/>
+            বিবরণ: ${d.latest.details}`;
+        }
+      } catch (_) {}
+    }
+
+    function sendManualBikeCheckin() {
+      if (!navigator.geolocation) {
+        alert('GPS সুবিধা পাওয়া যায়নি।');
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(async (pos) => {
+        await fetch(getApiBase() + '/api/bike/webhook', {
+          method: 'POST',
+          headers: authHeaders(),
+          body: JSON.stringify({
+            tracker_id: 'MiLi-MiTag-Duo-01',
+            source_type: 'IPHONE_CONTROL_ROOM_CHECKIN',
+            event_type: 'MANUAL_CHECKIN',
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            accuracy_m: pos.coords.accuracy,
+            details: 'iPhone 15 Control Room থেকে সরাসরি চেক-ইন'
+          })
+        });
+        loadBikeStatus();
+      }, () => alert('লোকেশন অনুমতি চালু করো।'));
+    }
+
+    async function preserveEvidence() {
+      const content = document.getElementById('evInput').value.trim();
+      if (!content) return;
+      const res = await fetch(getApiBase() + '/api/cyber/forensics/evidence', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({
+          asset_id: 'iphone_field_intake',
+          source: 'iPhone 15 Control Room',
+          raw_content: content
+        })
+      });
+      const d = await res.json();
+      document.getElementById('evInput').value = '';
+      document.getElementById('evResult').textContent = `সংরক্ষিত (VERIFIED) • SHA-256: ${d.data.sha256_hash}`;
+    }
+
+    async function saveVault() {
+      const base = document.getElementById('apiBaseInput').value.trim();
+      const pin = document.getElementById('pinInput').value.trim();
+      if (base) localStorage.setItem(STORAGE_KEYS.base, base);
+      if (pin) localStorage.setItem(STORAGE_KEYS.pin, pin);
+
+      const payload = {};
+      const g = document.getElementById('geminiInput').value.trim();
+      const o = document.getElementById('openaiInput').value.trim();
+      const c = document.getElementById('claudeInput').value.trim();
+      const e = document.getElementById('elevenInput').value.trim();
+      if (g) payload.gemini_key = g;
+      if (o) payload.openai_key = o;
+      if (c) payload.claude_key = c;
+      if (e) payload.eleven_keys = e;
+      if (pin) payload.new_pin = pin;
+
+      const res = await fetch(getApiBase() + '/api/vault/save', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        document.getElementById('vaultMsg').textContent = '✅ এনক্রিপ্টেড ভল্টে সফলভাবে সংরক্ষিত হয়েছে!';
+        refreshTwin();
+      } else {
+        document.getElementById('vaultMsg').textContent = '❌ সংরক্ষণ ব্যর্থ—সার্ভার URL বা পিন যাচাই করো।';
+      }
+    }
+
+    document.getElementById('apiBaseInput').value = localStorage.getItem(STORAGE_KEYS.base) || '';
+    refreshTwin();
+    loadBikeStatus();
+  </script>
+</body>
+</html>

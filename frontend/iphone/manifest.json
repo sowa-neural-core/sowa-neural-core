@@ -1,0 +1,16 @@
+{
+  "name": "SOWA NEURAL MATRIX V3.0",
+  "short_name": "SOWA V3",
+  "start_url": "/iphone/",
+  "display": "standalone",
+  "background_color": "#050811",
+  "theme_color": "#00f0ff",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%23050811'/%3E%3Ccircle cx='96' cy='96' r='62' fill='none' stroke='%2300f0ff' stroke-width='10'/%3E%3Ccircle cx='96' cy='96' r='26' fill='%2300f0ff'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}

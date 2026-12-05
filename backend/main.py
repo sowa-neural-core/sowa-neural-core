@@ -176,3 +176,18 @@ def api_system_health():
 
 if hasattr(app,"_native_telemetry"):
  app._native_telemetry.config.update({"tracing":False,"logs":False,"metrics":False})
+
+
+from fastapi import Request
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
+
+app.mount("/iphone", StaticFiles(directory="frontend/iphone", html=True), name="iphone_ui")
+app.mount("/laptop", StaticFiles(directory="frontend/laptop", html=True), name="laptop_ui")
+
+@app.get("/")
+def root_device_router(request: Request):
+    ua = (request.headers.get("user-agent") or "").lower()
+    if any(k in ua for k in ("iphone", "ipad", "android", "mobile")):
+        return RedirectResponse(url="/iphone/")
+    return RedirectResponse(url="/iphone/")

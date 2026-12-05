@@ -48,3 +48,9 @@ def test_file_generation_checksum_verification():
     assert ver["exists"] is True
     assert ver["verification_state"] == "VERIFIED"
     assert len(ver["sha256"]) == 64
+
+
+def test_iphone_control_room_ui_served():
+    r = client.get("/iphone/")
+    assert r.status_code == 200
+    assert "SOWA NEURAL MATRIX V3.0" in r.text
