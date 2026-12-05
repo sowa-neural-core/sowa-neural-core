@@ -56,36 +56,48 @@ def classify_intent_and_agent(text: str, mode: str) -> Dict[str, Any]:
     }
 
 async def _call_gemini_cascade(api_key: str, sys_prompt: str, contents: list) -> Dict[str, Any]:
-    if not api_key:
-        return {"ok": False, "error": "Gemini API Key অনুপস্থিত (UNAVAILABLE)"}
+    keys = [k.strip().strip('"').strip("'") for k in (api_key or "").split(",") if k.strip()]
+    if not keys:
+        return {"ok": False, "error": "Gemini API Key অনুপস্থিত। সেটিংস ভল্টে AIza... বা সক্রিয় AQ. কী যুক্ত করো।"}
     last_err = "Gemini সংযোগ ব্যর্থ"
     models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"]
     async with httpx.AsyncClient(timeout=22.0) as client:
-        for m in models:
-            try:
-                if api_key.startswith("AQ."):
-                    url = f"https://aiplatform.googleapis.com/v1/publishers/google/models/{m}:generateContent?key={api_key}"
-                    payload = {
-                        "systemInstruction": {"parts": [{"text": sys_prompt}]},
-                        "contents": contents,
-                        "generationConfig": {"temperature": 0.55},
-                    }
-                    res = await client.post(url, json=payload)
-                else:
-                    url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
-                    payload = {
-                        "systemInstruction": {"parts": [{"text": sys_prompt}]},
-                        "contents": contents,
-                        "generationConfig": {"temperature": 0.55, "responseMimeType": "application/json"},
-                    }
-                    res = await client.post(url, headers={"x-goog-api-key": api_key}, json=payload)
-                data = res.json()
-                if res.status_code == 200:
-                    raw = data["candidates"][0]["content"]["parts"][0]["text"]
-                    return {"ok": True, "provider": f"gemini:{m}", "raw": raw}
-                last_err = data.get("error", {}).get("message", f"HTTP {res.status_code}")
-            except Exception as e:
-                last_err = str(e)
+        for idx, k in enumerate(keys):
+            endpoints = (
+                ["aiplatform", "generativelanguage"]
+                if k.startswith("AQ.")
+                else ["generativelanguage", "aiplatform"]
+            )
+            for ep in endpoints:
+                for m in models:
+                    try:
+                        if ep == "aiplatform":
+                            url = f"https://aiplatform.googleapis.com/v1/publishers/google/models/{m}:generateContent?key={k}"
+                            payload = {
+                                "systemInstruction": {"parts": [{"text": sys_prompt}]},
+                                "contents": contents,
+                                "generationConfig": {"temperature": 0.55},
+                            }
+                            res = await client.post(url, json=payload)
+                        else:
+                            url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={k}"
+                            payload = {
+                                "systemInstruction": {"parts": [{"text": sys_prompt}]},
+                                "contents": contents,
+                                "generationConfig": {"temperature": 0.55, "responseMimeType": "application/json"},
+                            }
+                            res = await client.post(url, headers={"x-goog-api-key": k}, json=payload)
+                        data = res.json()
+                        if res.status_code == 200:
+                            raw = data["candidates"][0]["content"]["parts"][0]["text"]
+                            return {"ok": True, "provider": f"gemini:{m} (key#{idx+1})", "raw": raw}
+                        msg = data.get("error", {}).get("message", f"HTTP {res.status_code}")
+                        if "has not been used in project" in msg or "is disabled" in msg:
+                            last_err = "তোমার AQ. কী-এর প্রজেক্টে Vertex AI API বন্ধ আছে। Google AI Studio থেকে 'AIza...' কী ব্যবহার করো অথবা লিংকে গিয়ে API Enable করো।"
+                            break
+                        last_err = msg
+                    except Exception as e:
+                        last_err = str(e)
     return {"ok": False, "error": last_err}
 
 async def _call_openai(api_key: str, sys_prompt: str, user_text: str) -> Optional[Dict[str, Any]]:
