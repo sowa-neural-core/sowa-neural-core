@@ -1092,9 +1092,7 @@
       const system_name = document.getElementById('v6ArchName').value.trim() || 'SOWA Platform';
       const r = await fetch('/api/v6/arch-sec/architecture/generate', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ system_name }) });
       const d = await r.json();
-      document.getElementById('v6ArchOut').textContent = d.mermaid_diagram + '
-
-' + d.database_schema_sql;
+      document.getElementById('v6ArchOut').textContent = d.mermaid_diagram + '\n\n' + d.database_schema_sql;
     }
     async function runSecReview() {
       const target_url = document.getElementById('v6RepairTarget').value.trim();
@@ -1368,9 +1366,7 @@
       const system_name = document.getElementById('v6ArchName').value.trim() || 'SOWA Platform';
       const r = await fetch('/api/v6/arch-sec/architecture/generate', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ system_name }) });
       const d = await r.json();
-      document.getElementById('v6ArchOut').textContent = d.mermaid_diagram + '
-
-' + d.database_schema_sql;
+      document.getElementById('v6ArchOut').textContent = d.mermaid_diagram + '\n\n' + d.database_schema_sql;
     }
     async function runSecReview() {
       const target_url = document.getElementById('v6RepairTarget').value.trim();
