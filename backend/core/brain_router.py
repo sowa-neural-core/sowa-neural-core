@@ -147,8 +147,25 @@ async def auto_detect_and_bind_api_key(raw_key: str) -> Dict[str, Any]:
                         for m in models_data
                         if "generateContent" in m.get("supportedGenerationMethods", [])
                     ]
-                    preferred = ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash", "gemini-1.5-flash"]
-                    chosen = next((p for p in preferred if p in gen_models), (gen_models[0] if gen_models else "gemini-2.5-flash"))
+                    # Automatically prioritize the newest generation & highest capability Gemini model available on the API key
+                    def _model_rank(name: str):
+                        n = name.lower()
+                        if "exp" in n or "preview" in n or "thinking" in n or "tts" in n or "image" in n or "embedding" in n:
+                            tier_penalty = 1
+                        else:
+                            tier_penalty = 0
+                        nums = [int(x) for x in __import__("re").findall(r"\d+", n)]
+                        major = nums[0] if len(nums) > 0 else 0
+                        minor = nums[1] if len(nums) > 1 else 0
+                        is_pro = 1 if "pro" in n else 0
+                        return (-tier_penalty, major, minor, is_pro)
+
+                    valid_gen = [
+                        m for m in gen_models
+                        if not any(bad in m.lower() for bad in ["embedding", "aqa", "imagen", "veo", "tts", "audio"])
+                    ]
+                    valid_gen.sort(key=_model_rank, reverse=True)
+                    chosen = valid_gen[0] if valid_gen else "gemini-2.5-pro"
                     _set_secret("gemini_key", key)
                     _set_secret("last_working_provider", "Google Gemini")
                     _set_secret("last_working_model", chosen)

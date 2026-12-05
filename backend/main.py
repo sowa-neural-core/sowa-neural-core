@@ -273,9 +273,13 @@ async def api_tts(req: TTSIn):
 
     communicate = edge_tts.Communicate(clean_text, "bn-BD-NabanitaNeural", rate="+2%", pitch="+2Hz")
     chunks = bytearray()
-    async for chunk in communicate.stream():
-        if chunk["type"] == "audio":
-            chunks.extend(chunk["data"])
+    try:
+        async for chunk in communicate.stream():
+            if chunk["type"] == "audio":
+                chunks.extend(chunk["data"])
+    except Exception:
+        from fastapi.responses import JSONResponse
+        return JSONResponse(status_code=200, content={"fallback": True, "text": body.text})
     return Response(content=bytes(chunks), media_type="audio/mpeg", headers={"X-Voice-Engine": "Neural Bangla (Nabanita)"})
 
 @app.get("/api/brain/telemetry")
