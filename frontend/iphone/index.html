@@ -260,7 +260,7 @@
 <body>
   <div class="hud-top">
     <div>
-      <div class="brand">SOWA NEURAL MATRIX V3.0</div>
+      <div class="brand">SOWA NEURAL MATRIX V5.0</div>
       <div class="sub-brand">iPhone 15 • 2.5D Touch Control Room</div>
     </div>
     <span id="netBadge" class="pill">যাচাই হচ্ছে...</span>
@@ -330,6 +330,17 @@
 
   <!-- TAB 3: SECURITY, APPROVALS & BIKE -->
   <div id="tab-sec" class="section">
+    
+    <div class="card" id="v5MobileBizCard">
+      <h3>💼 বিজনেস ও ওয়েবসাইট অডিট (V5.0)</h3>
+      <input id="mobAuditUrl" type="url" placeholder="https://example.com অডিট করো..." style="margin-bottom:8px;" />
+      <div style="display:flex;gap:8px;">
+        <button class="btn" onclick="runMobileAudit()">🌐 ওয়েবসাইট অডিট</button>
+        <button class="btn secondary" onclick="toggleLowPower()">🔋 লো-পাওয়ার মোড</button>
+      </div>
+      <div id="mobAuditOut" style="font-size:12px;color:var(--muted);margin-top:8px;"></div>
+    </div>
+    
     <div class="card">
       <h3>অপেক্ষমাণ অনুমোদন গেট (Human Approval Gate)</h3>
       <div id="approvalList" style="font-size:13px;color:var(--muted);">কোনো অপেক্ষমাণ অনুমোদন নেই।</div>
@@ -729,6 +740,28 @@
     document.getElementById('apiBaseInput').value = localStorage.getItem(STORAGE_KEYS.base) || '';
     refreshTwin();
     loadBikeStatus();
+  
+    let lowPower = false;
+    function toggleLowPower() {
+      lowPower = !lowPower;
+      document.querySelectorAll('.neural-orb').forEach(o => o.style.animation = lowPower ? 'none' : 'pulseOrb 3s infinite ease-in-out');
+      document.getElementById('mobAuditOut').textContent = lowPower ? '🔋 লো-পাওয়ার মোড চালু হয়েছে।' : '⚡ স্ট্যান্ডার্ড ২.৫ডি মোড চালু।';
+    }
+    async function runMobileAudit() {
+      const u = document.getElementById('mobAuditUrl').value.trim();
+      if (!u) return;
+      document.getElementById('mobAuditOut').textContent = 'অডিট চলছে...';
+      const r = await fetch(getApiBase() + '/api/business/website-audit', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ url: u })
+      });
+      const d = await r.json();
+      document.getElementById('mobAuditOut').textContent = d.verification_state === 'VERIFIED'
+        ? `✅ SEO স্কোর: ${d.data.seo_ux_score}/100 | টাইটেল: ${d.data.title}`
+        : (d.error || 'অডিট ব্যর্থ');
+    }
+    
   </script>
 </body>
 </html>
