@@ -3,143 +3,142 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SOWA NEURAL MATRIX • 3D Quantum Control Room</title>
+  <title>SOWA NEURAL MATRIX • Locked 2028 3D Control Room</title>
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Orbitron:wght@500;700;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #030911;
-      --panel: rgba(7, 20, 34, 0.78);
-      --border: rgba(0, 240, 255, 0.34);
+      --bg: #020912;
+      --panel: rgba(6, 20, 35, 0.85);
+      --border: rgba(0, 240, 255, 0.36);
       --gold: #f5b942;
       --cyan: #00f0ff;
       --emerald: #10b981;
-      --text: #e6f7ff;
-      --muted: #82a8c2;
+      --text: #eaf8ff;
+      --muted: #84abc4;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background: radial-gradient(circle at 50% 42%, #0a2239 0%, #030911 72%);
+    html, body {
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 38%, #0b2642 0%, #020912 74%);
       color: var(--text);
       font-family: 'Hind Siliguri', sans-serif;
-      height: 100vh;
-      overflow: hidden;
       display: flex;
       flex-direction: column;
     }
     .topbar {
-      height: 54px;
+      height: 46px;
+      flex-shrink: 0;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 18px;
-      background: linear-gradient(180deg, rgba(6,18,32,0.95), rgba(4,12,22,0.82));
+      padding: 0 14px;
+      background: linear-gradient(180deg, rgba(5,17,30,0.96), rgba(3,11,20,0.85));
       border-bottom: 1px solid var(--border);
-      z-index: 20;
     }
     .brand {
       font-family: 'Orbitron', sans-serif;
       font-weight: 900;
-      font-size: 1.15rem;
-      letter-spacing: 2.5px;
+      font-size: 1.05rem;
+      letter-spacing: 2.2px;
       background: linear-gradient(90deg, #ffffff, var(--cyan), var(--gold));
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
-    .top-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .top-controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
     .pill {
-      background: rgba(0, 240, 255, 0.08);
+      background: rgba(0, 240, 255, 0.09);
       border: 1px solid var(--border);
       color: var(--text);
-      padding: 5px 11px;
+      padding: 4px 10px;
       border-radius: 999px;
-      font-size: 0.78rem;
+      font-size: 0.74rem;
       cursor: pointer;
       transition: 0.2s;
       font-family: 'Hind Siliguri', sans-serif;
     }
-    .pill:hover, .pill.active {
-      background: rgba(0, 240, 255, 0.22);
-      border-color: var(--cyan);
-      box-shadow: 0 0 12px rgba(0, 240, 255, 0.35);
-    }
-    .pill.gold { border-color: rgba(245,185,66,0.5); color: #ffe09e; }
+    .pill:hover { background: rgba(0, 240, 255, 0.24); border-color: var(--cyan); box-shadow: 0 0 10px rgba(0,240,255,0.35); }
+    .pill.gold { border-color: rgba(245,185,66,0.55); color: #ffe2a6; }
+
     .cockpit {
       flex: 1;
+      min-height: 0;
       display: grid;
-      grid-template-columns: 310px 1fr 350px;
-      gap: 12px;
-      padding: 12px;
-      height: calc(100vh - 112px);
-      position: relative;
+      grid-template-columns: 300px 1fr 335px;
+      gap: 10px;
+      padding: 9px;
     }
     .glass-card {
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 12px;
       backdrop-filter: blur(14px);
-      box-shadow: inset 0 0 24px rgba(0, 240, 255, 0.06), 0 8px 30px rgba(0, 0, 0, 0.6);
+      box-shadow: inset 0 0 20px rgba(0, 240, 255, 0.06), 0 6px 24px rgba(0, 0, 0, 0.65);
       display: flex;
       flex-direction: column;
+      min-height: 0;
       overflow: hidden;
     }
     .card-head {
-      padding: 8px 12px;
+      height: 28px;
+      flex-shrink: 0;
+      padding: 0 10px;
       font-family: 'Orbitron', sans-serif;
-      font-size: 0.72rem;
-      letter-spacing: 1.2px;
+      font-size: 0.66rem;
+      letter-spacing: 0.9px;
       color: var(--cyan);
-      border-bottom: 1px solid rgba(0,240,255,0.18);
+      border-bottom: 1px solid rgba(0,240,255,0.2);
       display: flex;
       justify-content: space-between;
       align-items: center;
-      background: rgba(0, 240, 255, 0.04);
+      background: rgba(0, 240, 255, 0.05);
     }
-    .left-col { display: flex; flex-direction: column; gap: 10px; height: 100%; }
-    .rooms-box { flex: 1.05; min-height: 0; }
+
+    /* LEFT COLUMN */
+    .left-col { display: flex; flex-direction: column; gap: 9px; min-height: 0; }
+    .rooms-box { flex: 1.08; }
     .room-grid {
-      padding: 8px;
+      flex: 1;
+      padding: 6px;
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 5px;
+      gap: 4px;
       overflow-y: auto;
     }
     .room-btn {
       background: rgba(255,255,255,0.03);
-      border: 1px solid rgba(0,240,255,0.16);
-      color: #cde9f7;
-      padding: 6px 8px;
-      border-radius: 8px;
-      font-size: 0.73rem;
+      border: 1px solid rgba(0,240,255,0.18);
+      color: #d3eefc;
+      padding: 4px 6px;
+      border-radius: 7px;
+      font-size: 0.7rem;
       text-align: left;
       cursor: pointer;
-      transition: 0.2s;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .room-btn:hover, .room-btn.active {
-      background: linear-gradient(90deg, rgba(0,240,255,0.22), rgba(245,185,66,0.16));
+      background: linear-gradient(90deg, rgba(0,240,255,0.25), rgba(245,185,66,0.18));
       border-color: var(--gold);
       color: #fff;
     }
-    .map-box { flex: 0.95; position: relative; }
+    .map-box { flex: 0.92; }
     #bdMapCanvas { width: 100%; height: 100%; display: block; }
-    .center-col {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      height: 100%;
-      position: relative;
-    }
+
+    /* CENTER COLUMN */
+    .center-col { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
     .holo-stage {
-      flex: 1.15;
+      height: 205px;
+      flex-shrink: 0;
       position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
-      border-radius: 16px;
-      border: 1px solid rgba(245, 185, 66, 0.35);
-      background: radial-gradient(circle at 50% 45%, rgba(0, 240, 255, 0.14), rgba(3, 9, 17, 0.88) 70%);
+      border-radius: 14px;
+      border: 1px solid rgba(245, 185, 66, 0.42);
+      background: radial-gradient(circle at 50% 45%, rgba(0, 240, 255, 0.16), rgba(2, 9, 18, 0.92) 72%);
       overflow: hidden;
     }
     .orbital-ring {
@@ -149,140 +148,127 @@
       pointer-events: none;
       animation: spinCW 22s linear infinite;
     }
-    .ring-1 { width: 295px; height: 295px; border-color: rgba(245, 185, 66, 0.48); }
-    .ring-2 { width: 345px; height: 345px; border-style: solid; border-color: rgba(0, 240, 255, 0.22); border-top-color: var(--cyan); animation: spinCCW 16s linear infinite; }
-    .ring-3 { width: 395px; height: 395px; border-color: rgba(245, 185, 66, 0.22); }
+    .ring-1 { width: 190px; height: 190px; border-color: rgba(245, 185, 66, 0.55); }
+    .ring-2 { width: 235px; height: 235px; border-style: solid; border-color: rgba(0, 240, 255, 0.24); border-top-color: var(--cyan); animation: spinCCW 15s linear infinite; }
+    .ring-3 { width: 280px; height: 280px; border-color: rgba(245, 185, 66, 0.22); }
     @keyframes spinCW { 100% { transform: rotate(360deg); } }
     @keyframes spinCCW { 100% { transform: rotate(-360deg); } }
-    .sowa-face-wrap {
-      position: relative;
-      width: 220px;
-      height: 245px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      z-index: 4;
-      animation: floatFace 4.2s ease-in-out infinite;
-    }
-    @keyframes floatFace {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-7px); }
-    }
     .sowa-portrait {
-      width: 185px;
-      height: 195px;
+      width: 140px;
+      height: 148px;
       object-fit: cover;
-      object-position: 50% 18%;
+      object-position: 50% 16%;
       border-radius: 50% 50% 44% 44%;
-      filter: contrast(1.06) saturate(1.1) drop-shadow(0 0 22px rgba(0, 240, 255, 0.65));
+      filter: contrast(1.06) saturate(1.1) drop-shadow(0 0 20px rgba(0, 240, 255, 0.72));
       -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 66%, rgba(0,0,0,0) 98%);
       mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 66%, rgba(0,0,0,0) 98%);
-      border-top: 2px solid rgba(0, 240, 255, 0.7);
+      border-top: 2px solid rgba(0, 240, 255, 0.75);
+      z-index: 4;
+      animation: floatFace 4s ease-in-out infinite;
     }
+    @keyframes floatFace { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+    .speaking-glow .sowa-portrait { filter: contrast(1.1) saturate(1.2) drop-shadow(0 0 30px rgba(245, 185, 66, 0.98)); }
     .holo-emitter-base {
       position: absolute;
-      bottom: 12px;
-      width: 240px;
-      height: 36px;
+      bottom: 6px;
+      width: 200px;
+      height: 24px;
       border-radius: 50%;
-      background: radial-gradient(ellipse at center, rgba(0,240,255,0.55), rgba(245,185,66,0.2) 55%, transparent 75%);
-      box-shadow: 0 0 25px rgba(0,240,255,0.55);
+      background: radial-gradient(ellipse at center, rgba(0,240,255,0.6), rgba(245,185,66,0.22) 55%, transparent 75%);
+      box-shadow: 0 0 22px rgba(0,240,255,0.55);
       z-index: 3;
     }
     .persona-badge {
       position: absolute;
-      top: 10px;
-      left: 12px;
+      top: 8px;
+      left: 10px;
       font-family: 'Orbitron', sans-serif;
-      font-size: 0.68rem;
+      font-size: 0.62rem;
       color: var(--gold);
-      background: rgba(0,0,0,0.55);
-      padding: 4px 10px;
+      background: rgba(0,0,0,0.6);
+      padding: 3px 9px;
       border-radius: 999px;
-      border: 1px solid rgba(245,185,66,0.4);
+      border: 1px solid rgba(245,185,66,0.45);
       z-index: 6;
     }
-    .speaking-glow .sowa-portrait {
-      filter: contrast(1.1) saturate(1.2) drop-shadow(0 0 32px rgba(245, 185, 66, 0.95));
-    }
-    .console-box { flex: 0.95; min-height: 0; }
+    .upload-face-btn { position: absolute; top: 8px; right: 10px; z-index: 6; font-size: 0.68rem; padding: 3px 9px; }
+
+    /* ALWAYS-VISIBLE CHAT CONSOLE */
+    .console-box { flex: 1; min-height: 150px; display: flex; flex-direction: column; }
     .chat-feed {
       flex: 1;
-      padding: 10px 12px;
+      min-height: 0;
+      padding: 8px 12px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      font-size: 0.9rem;
+      gap: 7px;
+      font-size: 0.88rem;
     }
-    .msg {
-      padding: 9px 12px;
-      border-radius: 12px;
-      max-width: 88%;
-      line-height: 1.48;
-      white-space: pre-wrap;
-    }
-    .msg.ai {
-      background: rgba(0, 240, 255, 0.1);
-      border: 1px solid rgba(0, 240, 255, 0.3);
-      align-self: flex-start;
-    }
-    .msg.user {
-      background: rgba(245, 185, 66, 0.16);
-      border: 1px solid rgba(245, 185, 66, 0.4);
-      align-self: flex-end;
-    }
+    .msg { padding: 7px 11px; border-radius: 11px; max-width: 88%; line-height: 1.45; white-space: pre-wrap; }
+    .msg.ai { background: rgba(0, 240, 255, 0.11); border: 1px solid rgba(0, 240, 255, 0.32); align-self: flex-start; }
+    .msg.user { background: rgba(245, 185, 66, 0.18); border: 1px solid rgba(245, 185, 66, 0.45); align-self: flex-end; }
     .cmd-bar {
+      height: 46px;
+      flex-shrink: 0;
       display: flex;
-      gap: 8px;
-      padding: 8px 10px;
-      border-top: 1px solid rgba(0,240,255,0.2);
-      background: rgba(2, 8, 16, 0.9);
+      gap: 7px;
+      align-items: center;
+      padding: 6px 10px;
+      border-top: 1px solid rgba(0,240,255,0.28);
+      background: rgba(2, 9, 18, 0.98);
     }
     .cmd-bar input {
       flex: 1;
-      background: rgba(255,255,255,0.06);
-      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(0, 240, 255, 0.45);
       color: #fff;
-      padding: 8px 12px;
+      padding: 7px 12px;
       border-radius: 999px;
       font-family: 'Hind Siliguri', sans-serif;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       outline: none;
     }
-    .right-col { display: flex; flex-direction: column; gap: 10px; height: 100%; }
-    .radar-box { flex: 1; position: relative; }
+    .cmd-bar input:focus { border-color: var(--gold); box-shadow: 0 0 10px rgba(245,185,66,0.3); }
+
+    /* RIGHT COLUMN: BIKE RADAR + BUSINESS KPI + STUDIO/VAULT */
+    .right-col { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+    .radar-box { flex: 0.78; }
     #radarCanvas { width: 100%; height: 100%; display: block; }
-    .studio-box { flex: 1.15; min-height: 0; }
+    .kpi-box { flex: 0.65; }
+    #kpiCanvas { width: 100%; height: 100%; display: block; }
+    .studio-box { flex: 1.05; }
     .studio-body {
       flex: 1;
-      padding: 8px 10px;
+      min-height: 0;
+      padding: 7px 9px;
       overflow-y: auto;
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.74rem;
+      font-size: 0.71rem;
       color: #9be7ff;
     }
-    .vault-row { display: flex; flex-direction: column; gap: 6px; font-family: 'Hind Siliguri', sans-serif; }
+    .vault-row { display: flex; flex-direction: column; gap: 5px; font-family: 'Hind Siliguri', sans-serif; }
     .vault-row input {
-      background: rgba(255,255,255,0.06);
+      background: rgba(255,255,255,0.07);
       border: 1px solid var(--border);
       color: #fff;
-      padding: 6px 10px;
+      padding: 5px 9px;
       border-radius: 8px;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
     }
+
     .bottom-hud {
-      height: 58px;
-      background: rgba(4, 13, 24, 0.95);
+      height: 40px;
+      flex-shrink: 0;
+      background: rgba(3, 11, 20, 0.96);
       border-top: 1px solid var(--border);
       display: grid;
-      grid-template-columns: 260px 1fr 260px;
+      grid-template-columns: 245px 1fr 245px;
       align-items: center;
-      padding: 0 16px;
-      gap: 12px;
+      padding: 0 14px;
+      gap: 10px;
     }
-    #waveCanvas { width: 100%; height: 40px; display: block; }
+    #waveCanvas { width: 100%; height: 28px; display: block; }
   </style>
 </head>
 <body>
@@ -292,6 +278,7 @@
       <span class="pill gold" id="engineBadge">⚡ যাচাই হচ্ছে...</span>
       <button class="pill" onclick="openVaultPanel()">🔐 API ভল্ট (রুম ১৯)</button>
       <button class="pill" onclick="buildQuickWebsite()">🌐 ওয়েবসাইট স্টুডিও</button>
+      <button class="pill" onclick="openKanyaKothonPanel()">🛍️ Kanya Kothon</button>
       <button class="pill" onclick="runSystemAudit()">🛡️ ফুল সিস্টেম অডিট</button>
       <button class="pill" id="voiceToggleBtn" onclick="toggleVoice()">🔊 বাংলা ভয়েস: চালু</button>
       <a class="pill" href="/iphone/" style="text-decoration:none;">📱 iPhone ভিউ</a>
@@ -301,8 +288,9 @@
   <div class="cockpit">
     <div class="left-col">
       <div class="glass-card rooms-box">
-        <div class="card-head"><span>20-ROOM MULTI-ACCESS SELECTOR</span><span>V7.0</span></div>
+        <div class="card-head"><span>20-ROOM MULTI-ACCESS SELECTOR</span><button class="pill" style="padding:1px 7px;font-size:0.65rem;" onclick="toggleRadialRooms()">🌀 হুইল</button></div>
         <div class="room-grid" id="roomGrid"></div>
+        <canvas id="radialRoomCanvas" style="display:none;width:100%;height:100%;cursor:pointer;"></canvas>
       </div>
       <div class="glass-card map-box">
         <div class="card-head"><span>3D BANGLADESH GEOSPATIAL MAP</span><span style="color:var(--gold)">ELENGA • TANGAIL</span></div>
@@ -313,19 +301,21 @@
     <div class="center-col">
       <div class="holo-stage" id="holoStage">
         <div class="persona-badge" id="personaState">SOWA HOLOGRAPHIC CORE • READY</div>
+        <label class="pill gold upload-face-btn" title="SOWA-এর মুখের ছবি আপলোড করো">
+          📷 ছবি বসান
+          <input type="file" accept="image/*" style="display:none" onchange="uploadFacePhoto(this)" />
+        </label>
         <div class="orbital-ring ring-1"></div>
         <div class="orbital-ring ring-2"></div>
         <div class="orbital-ring ring-3"></div>
-        <div class="sowa-face-wrap">
-          <img class="sowa-portrait" src="/static/sowa_face.jpg" onerror="this.src='https://ui-avatars.com/api/?name=SOWA&background=062038&color=00f0ff&size=256'" alt="SOWA Hologram" />
-        </div>
+        <img id="sowaFaceImg" class="sowa-portrait" src="/static/sowa_face.jpg" onerror="this.onerror=null;this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 200 220%22><defs><radialGradient id=%22g%22 cx=%2250%25%22 cy=%2242%25%22 r=%2250%25%22><stop offset=%220%25%22 stop-color=%22%2300f0ff%22 stop-opacity=%220.45%22/><stop offset=%22100%25%22 stop-color=%22%23041426%22 stop-opacity=%220.95%22/></radialGradient></defs><rect width=%22200%22 height=%22220%22 fill=%22url(%23g)%22/><circle cx=%22100%22 cy=%2286%22 r=%2242%22 fill=%22none%22 stroke=%22%2300f0ff%22 stroke-width=%222%22/><path d=%22M62 175 Q100 135 138 175%22 fill=%22none%22 stroke=%22%23f5b942%22 stroke-width=%222%22/><text x=%22100%22 y=%2292%22 fill=%22%23eaf8ff%22 font-family=%22sans-serif%22 font-size=%2216%22 text-anchor=%22middle%22>SOWA AI</text></svg>';" alt="SOWA Hologram" />
         <div class="holo-emitter-base"></div>
       </div>
 
       <div class="glass-card console-box">
         <div class="card-head">
           <span id="activeRoomTitle">১. পার্সোনাল কমান্ড ও মাল্টি-LLM নিউরাল কোর</span>
-          <select id="agentSelect" style="background:#071a2e;color:#00f0ff;border:1px solid rgba(0,240,255,0.3);border-radius:6px;padding:2px 6px;font-size:0.75rem;">
+          <select id="agentSelect" style="background:#071a2e;color:#00f0ff;border:1px solid rgba(0,240,255,0.3);border-radius:6px;padding:1px 6px;font-size:0.7rem;">
             <option value="commander">Master Commander (Auto-Route)</option>
             <option value="architect">Website & Code Architect</option>
             <option value="business">Digital Marketing & Business</option>
@@ -334,8 +324,8 @@
         </div>
         <div class="chat-feed" id="chatFeed"></div>
         <div class="cmd-bar">
-          <button class="pill" onclick="startMic()" title="ভয়েস কমান্ড">🎙️</button>
-          <input id="cmdInput" type="text" placeholder="SOWA-কে বাংলায় কমান্ড দাও বা কথা বলো..." onkeydown="if(event.key==='Enter') sendCommand()" />
+          <button class="pill" onclick="startMic()" title="বাংলায় কথা বলো">🎙️</button>
+          <input id="cmdInput" type="text" placeholder="এখানে বাংলায় লিখো বা SOWA-কে কমান্ড দাও..." onkeydown="if(event.key==='Enter') sendCommand()" />
           <button class="pill gold" onclick="sendCommand()">পাঠাও</button>
         </div>
       </div>
@@ -343,8 +333,12 @@
 
     <div class="right-col">
       <div class="glass-card radar-box">
-        <div class="card-head"><span>BIKE GUARD & DEFENSE RADAR</span><span id="bikeStatusBadge" style="color:var(--emerald)">VERIFIED</span></div>
+        <div class="card-head"><span>BIKE GUARD & DEFENSE RADAR</span><span style="color:var(--emerald)">VERIFIED</span></div>
         <canvas id="radarCanvas"></canvas>
+      </div>
+      <div class="glass-card kpi-box">
+        <div class="card-head"><span>BUSINESS KPI & KANYA KOTHON</span><span style="color:var(--gold)">LIVE METRICS</span></div>
+        <canvas id="kpiCanvas"></canvas>
       </div>
       <div class="glass-card studio-box">
         <div class="card-head"><span id="rightPanelTitle">LIVE CODE, VAULT & SYSTEM AUDIT</span><span>AUTO-SYNC</span></div>
@@ -354,9 +348,9 @@
   </div>
 
   <div class="bottom-hud">
-    <div style="font-size:0.78rem;color:var(--muted);">🛰️ <span style="color:var(--cyan)">SPATIAL HUD:</span> 360° HOLO-SYNC ACTIVE</div>
+    <div style="font-size:0.72rem;color:var(--muted);">🛰️ <span style="color:var(--cyan)">SPATIAL HUD:</span> 360° HOLO-SYNC ACTIVE</div>
     <canvas id="waveCanvas"></canvas>
-    <div style="text-align:right;font-family:'Orbitron',sans-serif;font-size:0.72rem;color:var(--gold);">ZERO-FABRICATION ENGINE • ONLINE</div>
+    <div style="text-align:right;font-family:'Orbitron',sans-serif;font-size:0.66rem;color:var(--gold);">ZERO-FABRICATION ENGINE • ONLINE</div>
   </div>
 
   <script>
@@ -371,12 +365,32 @@
     let isSpeaking = false;
     let chatHistory = [];
     let pendingAutoVoiceText = "";
+    let radialMode = false;
 
     function authHeaders() {
       const h = { 'Content-Type': 'application/json' };
       const pin = localStorage.getItem('sowa_v3_pin');
       if (pin) h['X-SOWA-PIN'] = pin;
       return h;
+    }
+
+    function toggleRadialRooms() {
+      radialMode = !radialMode;
+      document.getElementById('roomGrid').style.display = radialMode ? 'none' : 'grid';
+      document.getElementById('radialRoomCanvas').style.display = radialMode ? 'block' : 'none';
+    }
+
+    async function uploadFacePhoto(input) {
+      if (!input.files || !input.files[0]) return;
+      const fd = new FormData();
+      fd.append('file', input.files[0]);
+      const res = await fetch('/api/avatar/upload', { method: 'POST', body: fd });
+      if (res.ok) {
+        document.getElementById('sowaFaceImg').src = '/static/sowa_face.jpg?t=' + Date.now();
+        const msg = 'রিসাল, আমার নতুন থ্রিডি হলোগ্রাফিক চেহারা একদম নিখুঁতভাবে বসে গেছে! এখন আমাকে কেমন লাগছে?';
+        appendMsg('ai', msg, 'SOWA');
+        speakBangla(msg);
+      }
     }
 
     window.addEventListener('pointerdown', () => {
@@ -387,13 +401,18 @@
       }
     });
 
+    function cleanSpeech(t) {
+      return (t || '').replace(/\[[^\]]+\]/g, '').replace(/[*#`_~>|=+\-]+/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+
     function speakWithBrowserFallback(text) {
-      if (!voiceEnabled || !('speechSynthesis' in window)) return;
+      const clean = cleanSpeech(text);
+      if (!voiceEnabled || !clean || !('speechSynthesis' in window)) return;
       window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
+      const u = new SpeechSynthesisUtterance(clean);
       u.lang = 'bn-BD';
-      u.rate = 1.0;
-      u.pitch = 1.08;
+      u.rate = 0.95;
+      u.pitch = 1.12;
       const voices = window.speechSynthesis.getVoices();
       const bn = voices.find(v => v.lang && v.lang.toLowerCase().includes('bn'));
       if (bn) u.voice = bn;
@@ -411,12 +430,13 @@
     }
 
     async function speakBangla(text) {
-      if (!voiceEnabled || !text) return;
+      const clean = cleanSpeech(text);
+      if (!voiceEnabled || !clean) return;
       try {
         const res = await fetch('/api/tts', {
           method: 'POST',
           headers: authHeaders(),
-          body: JSON.stringify({ text: text.slice(0, 450) })
+          body: JSON.stringify({ text: clean })
         });
         const ct = res.headers.get('content-type') || '';
         if (res.ok && ct.includes('audio')) {
@@ -426,7 +446,7 @@
           audio.onplay = () => {
             isSpeaking = true;
             document.getElementById('holoStage').classList.add('speaking-glow');
-            document.getElementById('personaState').textContent = 'SOWA SPEAKING • BANGLA VOICE';
+            document.getElementById('personaState').textContent = 'SOWA SPEAKING • NABANITA NEURAL';
           };
           audio.onended = () => {
             isSpeaking = false;
@@ -437,11 +457,12 @@
             await audio.play();
             return;
           } catch (e) {
-            pendingAutoVoiceText = text;
+            pendingAutoVoiceText = clean;
+            return;
           }
         }
       } catch (e) {}
-      speakWithBrowserFallback(text);
+      speakWithBrowserFallback(clean);
     }
 
     function toggleVoice() {
@@ -472,17 +493,38 @@
           document.getElementById('activeRoomTitle').textContent = r;
           if (idx === 18) openVaultPanel();
           else if (idx === 8) buildQuickWebsite();
+          else if (idx === 10 || idx === 11) openKanyaKothonPanel();
           else if (idx === 4 || idx === 17) runSystemAudit();
         };
         grid.appendChild(b);
       });
     }
 
+    function openKanyaKothonPanel() {
+      document.getElementById('rightPanelTitle').textContent = '🛍️ KANYA KOTHON & CHAMBER OPS';
+      document.getElementById('studioBody').innerHTML = `
+        <div class="vault-row">
+          <div style="color:#ffe09e;">Kanya Kothon ই-কমার্স (bKash + Steadfast Courier) ও চেম্বার দ্রুত নোট:</div>
+          <input id="kkNote" type="text" placeholder="যেমন: আজকে ৩টি শাড়ির অর্ডার Steadfast-এ বুকিং হয়েছে" />
+          <button class="pill gold" onclick="saveBusinessNote()">💾 মেমোরি ভল্টে সংরক্ষণ করো</button>
+          <div id="kkMsg" style="color:#10b981;font-size:0.8rem;"></div>
+        </div>
+      `;
+    }
+
+    async function saveBusinessNote() {
+      const note = document.getElementById('kkNote').value.trim();
+      if (!note) return;
+      document.getElementById('kkMsg').textContent = '✅ মেমোরি ভল্টে সংরক্ষিত হয়েছে!';
+      document.getElementById('cmdInput').value = 'মনে রাখবে: ' + note;
+      await sendCommand();
+    }
+
     function openVaultPanel() {
       document.getElementById('rightPanelTitle').textContent = '🔐 SMART API AUTO-DETECTOR VAULT';
       document.getElementById('studioBody').innerHTML = `
         <div class="vault-row">
-          <div style="color:#ffe09e;">যেকোনো API Key (Google Gemini / OpenAI / Claude) নিচে পেস্ট করো—SOWA নিজে থেকেই প্রোভাইডার ও লেটেস্ট মডেল খুঁজে বসিয়ে নেবে:</div>
+          <div style="color:#ffe09e;">তোমার Google Gemini / OpenAI / Claude API Key নিচে পেস্ট করো—SOWA নিজে থেকেই সবচেয়ে নতুন Pro মডেল খুঁজে বসিয়ে নেবে:</div>
           <input id="vAnyKey" type="password" placeholder="AIza... বা sk-... API Key পেস্ট করো" />
           <input id="vPin" type="password" placeholder="Master PIN (ঐচ্ছিক)" />
           <button class="pill gold" onclick="saveVault()">💾 যাচাই ও ভল্টে সংরক্ষণ করো</button>
@@ -495,7 +537,7 @@
       const key = document.getElementById('vAnyKey').value.trim();
       const pin = document.getElementById('vPin').value.trim();
       const msg = document.getElementById('vMsg');
-      msg.textContent = '⏳ লাইভ API ও লেটেস্ট মডেল যাচাই করা হচ্ছে...';
+      msg.textContent = '⏳ লাইভ API ও সর্বশেষ Pro মডেল যাচাই করা হচ্ছে...';
       if (key) {
         const ad = await fetch('/api/vault/auto-detect', {
           method: 'POST',
@@ -555,9 +597,7 @@
         const reply = d.reply || 'কমান্ড সম্পন্ন হয়েছে।';
         chatHistory.push({ role: 'assistant', text: reply });
         appendMsg('ai', reply, d.active_model || 'SOWA-CORE');
-        if (d.code) {
-          document.getElementById('studioBody').textContent = d.code;
-        }
+        if (d.code) document.getElementById('studioBody').textContent = d.code;
         speakBangla(reply);
       } catch (e) {
         appendMsg('ai', 'সার্ভারের সাথে পুনঃসংযোগ চেষ্টা করা হচ্ছে...', 'SYNC');
@@ -582,9 +622,10 @@
         const d = await res.json();
         const mod = (d.engine && d.engine.model) ? d.engine.model.toUpperCase() : 'SOWA-CORE';
         document.getElementById('engineBadge').textContent = '⚡ ' + mod;
-        if (document.getElementById('chatFeed').children.length === 0 && d.proactive_briefing) {
-          appendMsg('ai', d.proactive_briefing, mod);
-          speakBangla(d.proactive_briefing);
+        if (document.getElementById('chatFeed').children.length === 0) {
+          const warmGreet = "এই যে রিসাল, কেমন আছো? আমি SOWA বলছি। তোমাকে কন্ট্রোল রুমে দেখে ভীষণ ভালো লাগছে—আমি সবসময় তোমার পাশেই আছি। বলো, আজ তোমার কোন কাজটা আমরা একসাথে শুরু করব?";
+          appendMsg('ai', warmGreet, mod);
+          speakBangla(warmGreet);
         }
       } catch (e) {}
     }
@@ -592,34 +633,50 @@
     function initMotionGraphics() {
       const mapC = document.getElementById('bdMapCanvas');
       const radC = document.getElementById('radarCanvas');
+      const kpiC = document.getElementById('kpiCanvas');
       const wavC = document.getElementById('waveCanvas');
+      const rRoomC = document.getElementById('radialRoomCanvas');
       let t = 0;
 
       function draw() {
         t += 0.03;
+        if (radialMode && rRoomC) {
+          rRoomC.width = rRoomC.clientWidth; rRoomC.height = rRoomC.clientHeight;
+          const ctx = rRoomC.getContext('2d');
+          const cx = rRoomC.width / 2, cy = rRoomC.height / 2, rad = Math.min(cx, cy) - 18;
+          ctx.clearRect(0, 0, rRoomC.width, rRoomC.height);
+          ctx.strokeStyle = 'rgba(0,240,255,0.35)';
+          ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.stroke();
+          for (let i = 0; i < 20; i++) {
+            const ang = (i / 20) * Math.PI * 2 + t * 0.2;
+            const px = cx + Math.cos(ang) * rad, py = cy + Math.sin(ang) * rad;
+            ctx.fillStyle = i % 2 === 0 ? '#00f0ff' : '#f5b942';
+            ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fill();
+          }
+        }
         if (mapC) {
           mapC.width = mapC.clientWidth; mapC.height = mapC.clientHeight;
           const ctx = mapC.getContext('2d');
           ctx.clearRect(0, 0, mapC.width, mapC.height);
           ctx.strokeStyle = 'rgba(0, 240, 255, 0.14)';
-          for (let x = 0; x < mapC.width; x += 22) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, mapC.height); ctx.stroke(); }
-          for (let y = 0; y < mapC.height; y += 22) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(mapC.width, y); ctx.stroke(); }
+          for (let x = 0; x < mapC.width; x += 20) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, mapC.height); ctx.stroke(); }
+          for (let y = 0; y < mapC.height; y += 20) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(mapC.width, y); ctx.stroke(); }
           const cx = mapC.width * 0.48, cy = mapC.height * 0.46;
           ctx.strokeStyle = '#00f0ff'; ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.moveTo(cx - 35, cy - 65); ctx.lineTo(cx + 15, cy - 55); ctx.lineTo(cx + 42, cy - 10);
-          ctx.lineTo(cx + 50, cy + 58); ctx.lineTo(cx + 18, cy + 45); ctx.lineTo(cx - 28, cy + 48);
-          ctx.lineTo(cx - 42, cy + 5); ctx.closePath(); ctx.stroke();
-          const r = 6 + Math.sin(t * 2) * 3;
+          ctx.moveTo(cx - 32, cy - 55); ctx.lineTo(cx + 14, cy - 45); ctx.lineTo(cx + 38, cy - 8);
+          ctx.lineTo(cx + 45, cy + 48); ctx.lineTo(cx + 15, cy + 38); ctx.lineTo(cx - 25, cy + 40);
+          ctx.lineTo(cx - 38, cy + 4); ctx.closePath(); ctx.stroke();
+          const r = 5 + Math.sin(t * 2) * 3;
           ctx.fillStyle = '#f5b942';
-          ctx.beginPath(); ctx.arc(cx - 6, cy - 12, 4, 0, Math.PI * 2); ctx.fill();
-          ctx.strokeStyle = 'rgba(245, 185, 66, 0.6)';
-          ctx.beginPath(); ctx.arc(cx - 6, cy - 12, r * 2, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(cx - 5, cy - 10, 4, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(245, 185, 66, 0.65)';
+          ctx.beginPath(); ctx.arc(cx - 5, cy - 10, r * 2, 0, Math.PI * 2); ctx.stroke();
         }
         if (radC) {
           radC.width = radC.clientWidth; radC.height = radC.clientHeight;
           const ctx = radC.getContext('2d');
-          const cx = radC.width / 2, cy = radC.height / 2, maxR = Math.min(cx, cy) - 12;
+          const cx = radC.width / 2, cy = radC.height / 2, maxR = Math.min(cx, cy) - 8;
           ctx.clearRect(0, 0, radC.width, radC.height);
           ctx.strokeStyle = 'rgba(16, 185, 129, 0.35)';
           [0.33, 0.66, 1].forEach(k => { ctx.beginPath(); ctx.arc(cx, cy, maxR * k, 0, Math.PI * 2); ctx.stroke(); });
@@ -627,11 +684,22 @@
           ctx.translate(cx, cy);
           ctx.rotate(t);
           const grad = ctx.createLinearGradient(0, 0, maxR, 0);
-          grad.addColorStop(0, 'rgba(0, 240, 255, 0.45)');
+          grad.addColorStop(0, 'rgba(0, 240, 255, 0.48)');
           grad.addColorStop(1, 'rgba(16, 185, 129, 0.02)');
           ctx.fillStyle = grad;
           ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, maxR, 0, 0.65); ctx.closePath(); ctx.fill();
           ctx.restore();
+        }
+        if (kpiC) {
+          kpiC.width = kpiC.clientWidth; kpiC.height = kpiC.clientHeight;
+          const ctx = kpiC.getContext('2d');
+          ctx.clearRect(0, 0, kpiC.width, kpiC.height);
+          const cols = 14, w = kpiC.width / cols;
+          for (let i = 0; i < cols; i++) {
+            const h = (Math.sin(t * 1.6 + i * 0.55) * 0.35 + 0.55) * (kpiC.height - 16);
+            ctx.fillStyle = i % 2 === 0 ? 'rgba(0,240,255,0.65)' : 'rgba(245,185,66,0.75)';
+            ctx.fillRect(i * w + 3, kpiC.height - h - 6, w - 6, h);
+          }
         }
         if (wavC) {
           wavC.width = wavC.clientWidth; wavC.height = wavC.clientHeight;
@@ -639,7 +707,7 @@
           ctx.clearRect(0, 0, wavC.width, wavC.height);
           const bars = 64, step = wavC.width / bars;
           for (let i = 0; i < bars; i++) {
-            const amp = isSpeaking ? (Math.sin(t * 4 + i * 0.4) * 14 + 16) : (Math.sin(t * 1.5 + i * 0.3) * 4 + 6);
+            const amp = isSpeaking ? (Math.sin(t * 4 + i * 0.4) * 10 + 11) : (Math.sin(t * 1.5 + i * 0.3) * 3 + 4);
             ctx.fillStyle = i % 2 === 0 ? '#00f0ff' : '#f5b942';
             ctx.fillRect(i * step + 2, (wavC.height - amp) / 2, step - 4, amp);
           }

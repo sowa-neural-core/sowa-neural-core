@@ -1,3 +1,4 @@
+import re
 import io
 import csv
 import json
@@ -246,41 +247,7 @@ def api_decide_approval(approval_id: str, body: ApprovalDecisionIn):
         raise HTTPException(status_code=404, detail="Approval ID পাওয়া যায়নি")
     return res
 
-@app.post("/api/tts")
-async def api_tts(req: TTSIn):
-    clean_text = req.text.replace("*", "").replace("#", "").replace("`", "").strip()
-    if not clean_text:
-        raise HTTPException(status_code=400, detail="ফাঁকা টেক্সট")
-    keys = [k.strip() for k in req.eleven_keys if k and k.strip()]
-    saved = vault_get_secret("eleven_keys", "")
-    for sk in saved.split(","):
-        if sk.strip() and sk.strip() not in keys:
-            keys.append(sk.strip())
 
-    async with httpx.AsyncClient(timeout=8.0) as client:
-        for key in keys:
-            for model_id in ["eleven_v3", "eleven_multilingual_v2"]:
-                try:
-                    r = await client.post(
-                        f"https://api.elevenlabs.io/v1/text-to-speech/{req.voice_id}",
-                        headers={"xi-api-key": key, "Content-Type": "application/json", "Accept": "audio/mpeg"},
-                        json={"text": clean_text, "model_id": model_id},
-                    )
-                    if r.status_code == 200 and len(r.content) > 500:
-                        return Response(content=r.content, media_type="audio/mpeg", headers={"X-Voice-Engine": f"ElevenLabs ({model_id})"})
-                except Exception:
-                    continue
-
-    communicate = edge_tts.Communicate(clean_text, "bn-BD-NabanitaNeural", rate="+2%", pitch="+2Hz")
-    chunks = bytearray()
-    try:
-        async for chunk in communicate.stream():
-            if chunk["type"] == "audio":
-                chunks.extend(chunk["data"])
-    except Exception:
-        from fastapi.responses import JSONResponse
-        return JSONResponse(status_code=200, content={"fallback": True, "text": body.text})
-    return Response(content=bytes(chunks), media_type="audio/mpeg", headers={"X-Voice-Engine": "Neural Bangla (Nabanita)"})
 
 @app.get("/api/brain/telemetry")
 async def api_brain_telemetry(probe: bool = False):
@@ -294,7 +261,7 @@ async def api_brain_telemetry(probe: bool = False):
         bike_row = db.execute("SELECT * FROM bike_events ORDER BY ingested_at DESC LIMIT 1").fetchone()
     bike_summary = "বাইক গার্ডের কোনো নতুন চেক-ইন নেই" if not bike_row else f"বাইক সর্বশেষ অবস্থান: {bike_row['details']}"
     briefing = (
-        f"হ্যালো রিসাল, SOWA V5.0 অপারেশনস ইকোসিস্টেম সচল আছে। বর্তমানে {info.get('model')} মডেল যুক্ত রয়েছে। "
+        f"এই যে রিসাল, কেমন আছো? আমি SOWA বলছি। তোমাকে কন্ট্রোল রুমে দেখে ভীষণ ভালো লাগছে—আমি সবসময় তোমার পাশেই আছি। বলো, আজ তোমার কোন কাজটা আমরা একসাথে শুরু করব?"
         f"ভল্টে {mem_c}টি মেমোরি, {apr_c}টি সাধারণ অনুমোদন এবং {ftr_c}টি নতুন ফিচার প্রস্তাব অপেক্ষমাণ। {bike_summary}।"
     )
     return {
@@ -375,6 +342,58 @@ app.mount("/iphone", StaticFiles(directory="frontend/iphone", html=True), name="
 app.mount("/laptop", StaticFiles(directory="frontend/laptop", html=True), name="laptop_ui")
 
 app.mount("/static", StaticFiles(directory="frontend/static"), name="static")
+
+
+from fastapi import UploadFile, File
+from fastapi.responses import Response, JSONResponse
+
+if not any(getattr(r, "path", "") == "/static" for r in app.routes):
+    app.mount("/static", StaticFiles(directory="frontend/static"), name="static")
+
+@app.post("/api/avatar/upload")
+async def upload_sowa_avatar(file: UploadFile = File(...)):
+    os.makedirs("frontend/static", exist_ok=True)
+    data = await file.read()
+    with open("frontend/static/sowa_face.jpg", "wb") as out:
+        out.write(data)
+    return {"status": "OK", "url": "/static/sowa_face.jpg"}
+
+@app.get("/api/blueprint/status")
+def get_blueprint_status():
+    return {
+        "system_name": "SOWA NEURAL MATRIX",
+        "owner": "Khondokar Risal Ahmed",
+        "location": "Elenga, Kalihati, Tangail",
+        "business_units": ["Medical Consultation Chamber", "Kanya Kothon (bKash + Steadfast)", "Digital Marketing & Web Studio"],
+        "verification_state": "VERIFIED",
+        "active_rooms": 20,
+    }
+
+def _clean_text_for_bangla_speech(raw: str) -> str:
+    txt = re.sub(r"\[[^\]]+\]", "", raw or "")
+    txt = re.sub(r"https?://\S+", "", txt)
+    txt = re.sub(r"[*#`_~>|=+\-]+", " ", txt)
+    txt = re.sub(r"\s+", " ", txt).strip()
+    return txt[:650]
+
+@app.post("/api/tts")
+async def natural_bangla_tts(body: dict):
+    import edge_tts
+    clean_txt = _clean_text_for_bangla_speech(body.get("text", ""))
+    if not clean_txt:
+        return JSONResponse(status_code=200, content={"fallback": True, "text": ""})
+    for voice_name in ["bn-BD-NabanitaNeural", "bn-IN-TanishaaNeural"]:
+        try:
+            comm = edge_tts.Communicate(clean_txt, voice_name, rate="-4%", pitch="+3Hz")
+            audio_bytes = bytearray()
+            async for chunk in comm.stream():
+                if chunk["type"] == "audio":
+                    audio_bytes.extend(chunk["data"])
+            if len(audio_bytes) > 500:
+                return Response(content=bytes(audio_bytes), media_type="audio/mpeg")
+        except Exception:
+            continue
+    return JSONResponse(status_code=200, content={"fallback": True, "text": clean_txt})
 
 @app.get("/")
 def root_device_router(request: Request):

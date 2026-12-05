@@ -17,12 +17,12 @@
       padding: 12px 12px 76px;
       gap: 10px;
     }
-    .header { display: flex; justify-content: space-between; align-items: center; padding: 6px 4px; }
-    .title { font-family: 'Orbitron', sans-serif; font-size: 0.95rem; font-weight: 800; letter-spacing: 1.5px; color: #00f0ff; }
-    .badge { font-size: 0.72rem; padding: 4px 10px; border-radius: 999px; background: rgba(245,185,66,0.16); border: 1px solid rgba(245,185,66,0.5); color: #ffe09e; }
+    .header { display: flex; justify-content: space-between; align-items: center; padding: 4px; }
+    .title { font-family: 'Orbitron', sans-serif; font-size: 0.92rem; font-weight: 800; letter-spacing: 1.5px; color: #00f0ff; }
+    .badge { font-size: 0.7rem; padding: 4px 10px; border-radius: 999px; background: rgba(245,185,66,0.16); border: 1px solid rgba(245,185,66,0.5); color: #ffe09e; }
     .holo-box {
       position: relative;
-      height: 220px;
+      height: 210px;
       border-radius: 18px;
       border: 1px solid rgba(0,240,255,0.35);
       background: radial-gradient(circle at 50% 45%, rgba(0,240,255,0.16), rgba(4,12,22,0.9));
@@ -33,16 +33,16 @@
     }
     .ring {
       position: absolute;
-      width: 195px;
-      height: 195px;
+      width: 185px;
+      height: 185px;
       border-radius: 50%;
       border: 1.5px dashed rgba(245,185,66,0.55);
       animation: spin 18s linear infinite;
     }
     @keyframes spin { 100% { transform: rotate(360deg); } }
     .face-img {
-      width: 145px;
-      height: 155px;
+      width: 140px;
+      height: 150px;
       object-fit: cover;
       object-position: 50% 18%;
       border-radius: 50% 50% 44% 44%;
@@ -52,13 +52,13 @@
       z-index: 2;
     }
     .card {
-      background: rgba(7, 20, 34, 0.84);
+      background: rgba(7, 20, 34, 0.85);
       border: 1px solid rgba(0,240,255,0.28);
       border-radius: 14px;
       padding: 10px;
     }
     .chat-area {
-      max-height: 220px;
+      max-height: 230px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -157,12 +157,28 @@
       box.appendChild(d);
       box.scrollTop = box.scrollHeight;
     }
-    function speakMobile(txt) {
-      if (!txt || !('speechSynthesis' in window)) return;
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(txt);
-      u.lang = 'bn-BD';
-      window.speechSynthesis.speak(u);
+    async function speakMobile(txt) {
+      if (!txt) return;
+      try {
+        const res = await fetch('/api/tts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: txt })
+        });
+        const ct = res.headers.get('content-type') || '';
+        if (res.ok && ct.includes('audio')) {
+          const blob = await res.blob();
+          const audio = new Audio(URL.createObjectURL(blob));
+          await audio.play();
+          return;
+        }
+      } catch (e) {}
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(txt);
+        u.lang = 'bn-BD';
+        window.speechSynthesis.speak(u);
+      }
     }
     function speakLastMobile() { speakMobile(lastReply); }
     window.addEventListener('pointerdown', () => { if (lastReply && !window._spokeOnce) { window._spokeOnce = true; speakMobile(lastReply); } });
@@ -208,8 +224,8 @@
       const r = await fetch('/api/brain/telemetry?probe=true');
       const d = await r.json();
       document.getElementById('mEngine').textContent = '⚡ ' + ((d.engine && d.engine.model) ? d.engine.model.toUpperCase() : 'SOWA-CORE');
-      if (d.proactive_briefing && document.getElementById('mChat').children.length === 0) {
-        lastReply = d.proactive_briefing;
+      if (document.getElementById('mChat').children.length === 0) {
+        lastReply = "এই যে রিসাল, কেমন আছো? আমি SOWA বলছি। ফোনেও আমি সবসময় তোমার পাশেই আছি!";
         addBubble('ai', lastReply);
       }
     }

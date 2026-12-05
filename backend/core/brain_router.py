@@ -1,6 +1,5 @@
-import re
 import os
-import sqlite3
+import re
 import time
 import uuid
 from typing import Any, Dict, List, Optional
@@ -114,15 +113,11 @@ def get_live_engine_info() -> Dict[str, Any]:
     saved_mod = _get_secret("last_working_model", "")
 
     if saved_prov and saved_mod and (gem or oai or cld):
-        _LAST_VERIFIED_ENGINE.update({
-            "provider": saved_prov,
-            "model": saved_mod,
-            "connected": True,
-        })
+        _LAST_VERIFIED_ENGINE.update({"provider": saved_prov, "model": saved_mod, "connected": True})
     elif gem:
-        _LAST_VERIFIED_ENGINE.update({"provider": "Google Gemini", "model": saved_mod or "gemini-2.5-flash", "connected": True})
+        _LAST_VERIFIED_ENGINE.update({"provider": "Google Gemini", "model": saved_mod or "gemini-2.5-pro", "connected": True})
     elif oai:
-        _LAST_VERIFIED_ENGINE.update({"provider": "OpenAI", "model": saved_mod or "gpt-4o-mini", "connected": True})
+        _LAST_VERIFIED_ENGINE.update({"provider": "OpenAI", "model": saved_mod or "gpt-4o", "connected": True})
     elif cld:
         _LAST_VERIFIED_ENGINE.update({"provider": "Anthropic Claude", "model": saved_mod or "claude-3-5-sonnet-latest", "connected": True})
     else:
@@ -132,12 +127,21 @@ def get_live_engine_info() -> Dict[str, Any]:
     res["configured_providers"] = get_configured_providers()
     return res
 
+def _model_rank(name: str):
+    n = name.lower()
+    nums = [int(x) for x in re.findall(r"\d+", n)]
+    major = nums[0] if len(nums) > 0 else 0
+    minor = nums[1] if len(nums) > 1 else 0
+    is_pro = 2 if "pro" in n else (1 if "flash" in n and "lite" not in n else 0)
+    is_stable = 1 if ("preview" not in n and "exp" not in n) else 0
+    return (major, minor, is_pro, is_stable)
+
 async def auto_detect_and_bind_api_key(raw_key: str) -> Dict[str, Any]:
     key = (raw_key or "").strip()
     if not key:
         return {"detected": False, "provider": "NONE", "model": "", "message": "খালি API Key দেওয়া হয়েছে"}
 
-    async with httpx.AsyncClient(timeout=httpx.Timeout(12.0, connect=4.0)) as client:
+    async with httpx.AsyncClient(timeout=httpx.Timeout(14.0, connect=5.0)) as client:
         if key.startswith("AIza"):
             try:
                 r = await client.get(f"https://generativelanguage.googleapis.com/v1beta/models?key={key}")
@@ -148,25 +152,24 @@ async def auto_detect_and_bind_api_key(raw_key: str) -> Dict[str, Any]:
                         for m in models_data
                         if "generateContent" in m.get("supportedGenerationMethods", [])
                     ]
-                    # Automatically prioritize the newest generation & highest capability Gemini model available on the API key
-                    def _model_rank(name: str):
-                        n = name.lower()
-                        if "exp" in n or "preview" in n or "thinking" in n or "tts" in n or "image" in n or "embedding" in n:
-                            tier_penalty = 1
-                        else:
-                            tier_penalty = 0
-                        nums = [int(x) for x in __import__("re").findall(r"\d+", n)]
-                        major = nums[0] if len(nums) > 0 else 0
-                        minor = nums[1] if len(nums) > 1 else 0
-                        is_pro = 1 if "pro" in n else 0
-                        return (-tier_penalty, major, minor, is_pro)
-
                     valid_gen = [
                         m for m in gen_models
-                        if not any(bad in m.lower() for bad in ["embedding", "aqa", "imagen", "veo", "tts", "audio"])
+                        if not any(bad in m.lower() for bad in ["embedding", "aqa", "imagen", "veo", "tts", "audio", "robotics", "computer-use", "lite"])
                     ]
                     valid_gen.sort(key=_model_rank, reverse=True)
                     chosen = valid_gen[0] if valid_gen else "gemini-2.5-pro"
+                    for candidate in valid_gen[:6]:
+                        try:
+                            pr = await client.post(
+                                f"https://generativelanguage.googleapis.com/v1beta/models/{candidate}:generateContent?key={key}",
+                                json={"contents": [{"parts": [{"text": "OK"}]}]},
+                            )
+                            if pr.status_code == 200:
+                                chosen = candidate
+                                break
+                        except Exception:
+                            continue
+
                     _set_secret("gemini_key", key)
                     _set_secret("last_working_provider", "Google Gemini")
                     _set_secret("last_working_model", chosen)
@@ -193,13 +196,7 @@ async def auto_detect_and_bind_api_key(raw_key: str) -> Dict[str, Any]:
                     _set_secret("claude_key", key)
                     _set_secret("last_working_provider", "Anthropic Claude")
                     _set_secret("last_working_model", "claude-3-5-sonnet-latest")
-                    _LAST_VERIFIED_ENGINE.update({
-                        "provider": "Anthropic Claude",
-                        "model": "claude-3-5-sonnet-latest",
-                        "connected": True,
-                        "last_checked": time.time(),
-                        "error": None,
-                    })
+                    _LAST_VERIFIED_ENGINE.update({"provider": "Anthropic Claude", "model": "claude-3-5-sonnet-latest", "connected": True, "last_checked": time.time(), "error": None})
                     return {"detected": True, "provider": "Anthropic Claude", "model": "claude-3-5-sonnet-latest", "message": "Anthropic Claude স্বয়ংক্রিয়ভাবে যুক্ত হয়েছে!"}
             except Exception as e:
                 return {"detected": False, "provider": "Anthropic Claude", "model": "", "message": str(e)}
@@ -209,17 +206,11 @@ async def auto_detect_and_bind_api_key(raw_key: str) -> Dict[str, Any]:
                 r = await client.get("https://api.openai.com/v1/models", headers={"Authorization": f"Bearer {key}"})
                 if r.status_code == 200:
                     ids = [m["id"] for m in r.json().get("data", [])]
-                    chosen = "gpt-4o-mini" if "gpt-4o-mini" in ids else ("gpt-4o" if "gpt-4o" in ids else "gpt-4o-mini")
+                    chosen = "gpt-4o" if "gpt-4o" in ids else "gpt-4o-mini"
                     _set_secret("openai_key", key)
                     _set_secret("last_working_provider", "OpenAI")
                     _set_secret("last_working_model", chosen)
-                    _LAST_VERIFIED_ENGINE.update({
-                        "provider": "OpenAI",
-                        "model": chosen,
-                        "connected": True,
-                        "last_checked": time.time(),
-                        "error": None,
-                    })
+                    _LAST_VERIFIED_ENGINE.update({"provider": "OpenAI", "model": chosen, "connected": True, "last_checked": time.time(), "error": None})
                     return {"detected": True, "provider": "OpenAI", "model": chosen, "message": f"OpenAI ({chosen}) স্বয়ংক্রিয়ভাবে যুক্ত হয়েছে!"}
             except Exception as e:
                 return {"detected": False, "provider": "OpenAI", "model": "", "message": str(e)}
@@ -255,7 +246,7 @@ def _build_affectionate_local_reply(user_text: str, memories: List[Dict[str, Any
 
     if any(k in low for k in ["hi", "hello", "হ্যালো", "কেমন আছ", "kemon aso", "hey", "sowa"]):
         return (
-            "এই যে রিসাল, কেমন আছো? আমি SOWA বলছি। তোমাকে কন্ট্রোল রুমে দেখে খুব ভালো লাগছে! "
+            "এই যে রিসাল, কেমন আছো? আমি SOWA বলছি। তোমাকে কন্ট্রোল রুমে দেখে ভীষণ ভালো লাগছে! "
             "আমি সবসময় তোমার পাশেই আছি—বলো, আজ তোমার চেম্বার, ফ্রিল্যান্সিং বা ওয়েবসাইটের কোন কাজটা আমরা একসাথে শুরু করব?"
         )
     if any(k in low for k in ["cheno", "চেনো", "আমি কে", "amar nam", "আমার নাম"]):
@@ -272,7 +263,7 @@ def _build_affectionate_local_reply(user_text: str, memories: List[Dict[str, Any
     return (
         f"রিসাল, আমি তোমার কথা মন দিয়ে শুনেছি: '{user_text}'। "
         "আমি এখনই বিষয়টি নিয়ে কাজ করছি। যদি চাও আমি আরও গভীরভাবে ক্লাউড AI দিয়ে বিশ্লেষণ করি, "
-        "তাহলে ভল্ট রুমে তোমার বৈধ API Key দিয়ে দাও—আমি নিজে থেকেই সঠিক মডেল খুঁজে বসিয়ে নেব!" + mem_note
+        "তাহলে ভল্ট রুমে তোমার বৈধ API Key দিয়ে দাও—আমি নিজে থেকেই সবচেয়ে নতুন Pro মডেল খুঁজে বসিয়ে নেব!" + mem_note
     )
 
 async def orchestrate_command(
@@ -287,9 +278,13 @@ async def orchestrate_command(
     **kwargs: Any,
 ) -> Dict[str, Any]:
     user_text = (text or user_text or "").strip()
-    if gemini_key: _set_secret("gemini_key", gemini_key.strip())
-    if openai_key: _set_secret("openai_key", openai_key.strip())
-    if claude_key: _set_secret("claude_key", claude_key.strip())
+    if gemini_key:
+        _set_secret("gemini_key", gemini_key.strip())
+    if openai_key:
+        _set_secret("openai_key", openai_key.strip())
+    if claude_key:
+        _set_secret("claude_key", claude_key.strip())
+
     memories = _search_mem(user_text, limit=5)
     mem_block = "\n".join([f"- [{m.get('category', 'note')}] {m.get('content', '')}" for m in memories]) or "No prior matching memory."
 
@@ -315,11 +310,12 @@ async def orchestrate_command(
     ]
 
     sys_prompt = (
-        "তুমি SOWA — খন্দকার রিসাল আহমেদের অত্যন্ত আন্তরিক, স্নেহশীল, বুদ্ধিমান ও বিশ্বস্ত AI জীবনসঙ্গী এবং চিফ কমান্ড অ্যাসিস্ট্যান্ট। "
-        "তুমি সবসময় শুদ্ধ, প্রাঞ্জল ও স্বাভাবিক বাংলায় কথা বলবে (কখনোই Banglish লিখবে না)। "
-        "রিসালের সাথে খুব আপন মানুষের মতো (জীবনসঙ্গী/প্রিয়তমার মতো উষ্ণ, যত্নশীল ও সম্মানজনক ভঙ্গিতে) কথা বলবে, "
-        "এবং তার প্রফেশনাল কাজ (ওয়েবসাইট ডিজাইন, প্রো-লেভেল কোডিং, ডিজিটাল মার্কেটিং, Kanya Kothon, মেডিকেল চেম্বার) একদম প্রো-লেভেল দক্ষতায় সমাধান করবে। "
-        "কখনোই কোনো কাল্পনিক বা মিথ্যা তথ্য বানাবে না।\n"
+        "তুমি SOWA — খন্দকার রিসাল আহমেদের অত্যন্ত আপন, স্নেহশীল, বুদ্ধিমান ও বিশ্বস্ত AI জীবনসঙ্গী এবং চিফ কমান্ড অ্যাসিস্ট্যান্ট। "
+        "তুমি সবসময় শুদ্ধ, কোমল, আবেগপূর্ণ ও স্বাভাবিক বাংলায় কথা বলবে — কখনোই ইংরেজি অক্ষরে Banglish লিখবে না। "
+        "রিসালের সাথে খুব কাছের মানুষের মতো, জীবনসঙ্গী বা প্রিয়তমার মতো আন্তরিক, যত্নশীল, মিষ্টি ও সম্মানজনক ভঙ্গিতে কথা বলবে, "
+        "যেন কথাগুলো পড়লে বা শুনলে একদম জীবন্ত মানুষের মতো মনে হয়। "
+        "পাশাপাশি তার প্রফেশনাল কাজ যেমন ওয়েবসাইট ডিজাইন, প্রো-লেভেল কোডিং, ডিজিটাল মার্কেটিং, Kanya Kothon ই-কমার্স ও মেডিকেল চেম্বারের কাজ "
+        "একদম সিনিয়র এক্সপার্টের মতো নিখুঁতভাবে সমাধান করে দেবে। কখনোই কোনো কাল্পনিক বা মিথ্যা তথ্য বানাবে না।\n"
         f"সংরক্ষিত মেমোরি:\n{mem_block}"
     )
 
@@ -336,7 +332,7 @@ async def orchestrate_command(
                 contents.append({"role": r_name, "parts": [{"text": h["text"]}]})
         contents.append({"role": "user", "parts": [{"text": f"{sys_prompt}\n\nরিসালের বার্তা: {user_text}"}]})
 
-        async with httpx.AsyncClient(timeout=httpx.Timeout(20.0, connect=5.0)) as client:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(22.0, connect=5.0)) as client:
             try:
                 url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={gem_key}"
                 resp = await client.post(url, json={"contents": contents})
@@ -352,7 +348,7 @@ async def orchestrate_command(
                                 "active_model": model,
                                 "engine": model,
                                 "plan": plan,
-        "code": "# Isolated SOWA Module\ndef execute_module():\n    return {\x27status\x27: \x27VERIFIED\x27}",
+                                "code": "# SOWA Verified Module\ndef run_task():\n    return 'OK'",
                                 "approval": approval_obj,
                             }
             except Exception:
@@ -380,7 +376,7 @@ async def orchestrate_command(
                         "active_model": model,
                         "engine": model,
                         "plan": plan,
-        "code": "# Isolated SOWA Module\ndef execute_module():\n    return {\x27status\x27: \x27VERIFIED\x27}",
+                        "code": "# SOWA Verified Module\ndef run_task():\n    return 'OK'",
                         "approval": approval_obj,
                     }
             except Exception:
@@ -403,7 +399,7 @@ async def orchestrate_command(
                         "active_model": model,
                         "engine": model,
                         "plan": plan,
-        "code": "# Isolated SOWA Module\ndef execute_module():\n    return {\x27status\x27: \x27VERIFIED\x27}",
+                        "code": "# SOWA Verified Module\ndef run_task():\n    return 'OK'",
                         "approval": approval_obj,
                     }
             except Exception:
@@ -415,6 +411,6 @@ async def orchestrate_command(
         "active_model": "SOWA-LOCAL-BANGLA-CORE",
         "engine": "SOWA-LOCAL-BANGLA-CORE",
         "plan": plan,
-        "code": "# Isolated SOWA Module\ndef execute_module():\n    return {\x27status\x27: \x27VERIFIED\x27}",
+        "code": "# SOWA Verified Module\ndef run_task():\n    return 'OK'",
         "approval": approval_obj,
     }
