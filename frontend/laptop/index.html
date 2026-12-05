@@ -877,13 +877,35 @@
       b.textContent = voiceOn ? '🔊 বাংলা ভয়েস: চালু' : '🔇 বাংলা ভয়েস: বন্ধ';
     }
 
+    let pendingAutoVoiceText = "";
+    window.addEventListener("pointerdown", () => {
+      if (pendingAutoVoiceText) {
+        const t = pendingAutoVoiceText;
+        pendingAutoVoiceText = "";
+        speakBangla(t);
+      }
+    }, { once: false });
+
+    function speakWithBrowserFallback(text) {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "bn-BD";
+      u.rate = 1.0;
+      u.pitch = 1.08;
+      const voices = window.speechSynthesis.getVoices();
+      const bnVoice = voices.find(v => v.lang && v.lang.toLowerCase().includes("bn"));
+      if (bnVoice) u.voice = bnVoice;
+      window.speechSynthesis.speak(u);
+    }
+
     async function speakBangla(text) {
       if (!voiceOn || !text) return;
       try {
         const res = await fetch('/api/tts', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ text }) });
         if (res.ok) {
           const audio = new Audio(URL.createObjectURL(await res.blob()));
-          await audio.play();
+          try { await audio.play(); } catch (e) { pendingAutoVoiceText = text; }
         }
       } catch (_) {}
     }
@@ -1263,6 +1285,12 @@
       if (document.getElementById('vCld').value.trim()) body.claude_key = document.getElementById('vCld').value.trim();
       if (document.getElementById('vElv').value.trim()) body.eleven_keys = document.getElementById('vElv').value.trim();
       if (pin) body.new_pin = pin;
+      const anyKey = body.gemini_key || body.openai_key || body.claude_key;
+      if (anyKey) {
+        const ad = await fetch('/api/vault/auto-detect', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ api_key: anyKey }) });
+        const adJson = await ad.json();
+        if (adJson.message) document.getElementById('vMsg').textContent = adJson.message;
+      }
       const res = await fetch('/api/vault/save', { method: 'POST', headers: authHeaders(), body: JSON.stringify(body) });
       document.getElementById('vMsg').textContent = res.ok ? '✅ ভল্টে সংরক্ষিত হয়েছে!' : '❌ ত্রুটি';
       probeSystem(true);

@@ -101,7 +101,7 @@ function submitInquiry(e){
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="{name} - {industry} ({goal})" />
+  <script type="application/ld+json">{{"@context":"https://schema.org","@type":"Organization","name":"{name}"}}</script>\n  <meta name="description" content="{name} - {industry} ({goal})" />
   <title>{name} • {industry}</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -252,7 +252,7 @@ async def diagnose_and_prepare_repair(req: WebsiteDiagnoseIn):
     if not re.search(r'name=["\']description["\']', html_source, re.IGNORECASE):
         score -= 15
         issues.append({"type": "SEO_META_DESCRIPTION_MISSING", "cause": "Meta description অনুপস্থিত", "fix": "SEO meta description যুক্ত করা হয়েছে"})
-        patched = patched.replace("<head>", '<head>\n  <meta name="description" content="Verified & repaired website" />', 1)
+        patched = patched.replace("<head>", '<head>\n  <script type="application/ld+json">{{"@context":"https://schema.org","@type":"Organization","name":"{name}"}}</script>\n  <meta name="description" content="Verified & repaired website" />', 1)
 
     imgs_no_alt = re.findall(r"<img(?![^>]*\balt=)[^>]*>", html_source, re.IGNORECASE)
     if imgs_no_alt:

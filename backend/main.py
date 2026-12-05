@@ -197,6 +197,16 @@ async def api_command(req: CommandIn, x_sowa_pin: Optional[str] = Header(None)):
         context_data=req.context_data,
     )
 
+
+class AutoKeyIn(BaseModel):
+    api_key: str
+
+@app.post("/api/vault/auto-detect")
+async def vault_auto_detect_key(body: AutoKeyIn):
+    from backend.core.brain_router import auto_detect_and_bind_api_key
+    res = await auto_detect_and_bind_api_key(body.api_key)
+    return res
+
 @app.post("/api/vault/save")
 def api_save_vault(cfg: VaultSaveIn, x_sowa_pin: Optional[str] = Header(None)):
     if not verify_master_pin(x_sowa_pin):

@@ -469,6 +469,28 @@
       return `বর্তমানে ইন্টারনেট বা ব্যাকএন্ড সংযোগ নেই (OFFLINE)। তোমার কমান্ডটি অফলাইন কিউতে জমা রাখা হয়েছে—অনলাইন হলেই স্বয়ংক্রিয়ভাবে সম্পন্ন হবে।`;
     }
 
+    let pendingAutoVoiceText = "";
+    window.addEventListener("pointerdown", () => {
+      if (pendingAutoVoiceText) {
+        const t = pendingAutoVoiceText;
+        pendingAutoVoiceText = "";
+        speakBangla(t);
+      }
+    }, { once: false });
+
+    function speakWithBrowserFallback(text) {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "bn-BD";
+      u.rate = 1.0;
+      u.pitch = 1.08;
+      const voices = window.speechSynthesis.getVoices();
+      const bnVoice = voices.find(v => v.lang && v.lang.toLowerCase().includes("bn"));
+      if (bnVoice) u.voice = bnVoice;
+      window.speechSynthesis.speak(u);
+    }
+
     async function speakBangla(text) {
       try {
         const res = await fetch(getApiBase() + '/api/tts', {
